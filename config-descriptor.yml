@@ -1,7 +1,12 @@
 descriptor:
   name: Teleposer Control
+  key: teleposer-control-2.8
+  currentVersion: 2.8+
   description: A program to automate the shifting of Teleposition Focus to Teleposer from Blood Magic.
   repositoryLink: https://github.com/Navatusein/GTNH-OC-Teleposer-Control
+  versions:
+    - name: 2.8+
+      url: "https://raw.githubusercontent.com/Navatusein/GTNH-OC-Teleposer-Control/refs/heads/main/config-descriptor.yml"
   fieldGroups:
     - key: logger
       name: Logger
