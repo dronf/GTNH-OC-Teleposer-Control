@@ -1,100 +1,120 @@
--- Installer tests use an in-memory OpenOS filesystem and downloader.
-local checks = 0
-local function check(ok, why) assert(ok, why); checks = checks + 1 end
-local realLoadfile, realPrint = loadfile, print
-local installer = assert(realLoadfile('install.lua'))
-local runtimeFiles = {
- 'main.lua','config.lua','version.lua','src/teleposer.lua','src/touch-ui.lua',
- 'lib/program-lib.lua','lib/console-lib.lua','lib/logger-lib.lua',
- 'lib/logger-handler/file-logger-handler-lib.lua',
- 'lib/logger-handler/discord-logger-handler-lib.lua','LICENSE'
-}
-local contents = {}
-for _,name in ipairs(runtimeFiles) do
- local f=assert(io.open(name,'r'));contents[name]=f:read('*a');f:close()
-end
-local disk, dirs, mode, requests, messages, renamed, failRestore
-local stage = '/home/.teleposer-install-10000'
-local function reset(kind)
- disk,dirs,requests,messages,renamed = {},{['/home/']=true},0,{},false
- mode=kind;failRestore=false
-end
-local fs = {}
-function fs.path(path) return path:match('^(.*)/[^/]*$') .. '/' end
-function fs.exists(path) return disk[path]~=nil or dirs[path]==true end
-function fs.isDirectory(path) return dirs[path]==true end
-function fs.makeDirectory(path) dirs[path]=true; dirs[path..'/']=true; return true end
-function fs.size(path) return #(disk[path] or '') end
-function fs.rename(from,to)
- if mode=='rename' and to=='/home/src/touch-ui.lua' and not renamed then
-  renamed=true;return nil,'injected install failure'
- end
- if mode=='rollback' then
-  if to=='/home/src/touch-ui.lua' and not renamed then
-   renamed=true;return nil,'injected install failure'
+-- Simulate directory moves, interrupted downloads, launcher collisions and rollback.
+return function(check)
+  local open,loadFile,output=io.open,loadfile,print
+  local install=assert(loadFile("install.lua"))
+  local launcher=assert(loadFile("bin/teleposer.lua"))
+  local update=assert(loadFile("bin/teleposer-update.lua"))
+  local function source(path)
+    local file=assert(open(path,"rb"))
+    local s=file:read("*a")
+    file:close()
+    return (s:gsub("\r\n","\n"))
   end
-  if from:find('/backup/',1,true) then failRestore=true;return nil,'injected restore failure' end
- end
- if not disk[from] or disk[to] then return nil,'rename source missing or target exists' end
- disk[to]=disk[from];disk[from]=nil;return true
+  local app="/home/teleposer-control"
+  local stage="/home/.teleposer-install"
+  local disk,mode,requests,fault
+  local function reset()
+    requests,fault,mode=0,false,""
+    disk={["/home"]=true,["/home/main.lua"]="foreign",["/home/config.lua"]="return {unrelated=true}",
+      ["/home/LICENSE"]="user license",["/home/.shrc"]="echo hello\n"}
+  end
+  local function path(p) return (p:gsub("/$","")) end
+  local function under(p,dir) return p==dir or p:sub(1,#dir+1)==dir.."/" end
+  local fs={}
+  function fs.path(p)return p:match("^(.*/)") end
+  function fs.exists(p)return disk[path(p)]~=nil end
+  function fs.isDirectory(p)return disk[path(p)]==true end
+  function fs.size(p)return #(disk[p] or "") end
+  function fs.makeDirectory(p)disk[path(p)]=true;return true end
+  function fs.remove(p)
+    for file in pairs(disk) do if under(file,p) then disk[file]=nil end end
+    return true
+  end
+  function fs.rename(a,b)
+    if (mode=="commit" or mode=="rollback") and b=="/home/bin/teleposer-update.lua" and not fault then
+      fault=true;return nil,"disk error"
+    end
+    if mode=="rollback" and a==stage.."/previous" then return nil,"restore error" end
+    if not disk[a] or disk[b] then return nil,"bad rename "..a.." to "..b end
+    local changes={}
+    for file,data in pairs(disk) do
+      if under(file,a) then changes[b..file:sub(#a+1)]=data end
+    end
+    fs.remove(a)
+    for file,data in pairs(changes) do disk[file]=data end
+    return true
+  end
+  local function wget(flag,url,dest)
+    assert(flag=="-f")
+    local prefix="https://raw.githubusercontent.com/dronf/GTNH-OC-Teleposer-Control/"
+    assert(url:sub(1,#prefix)==prefix)
+    local ref,name=url:sub(#prefix+1):match("^([^/]+)/(.+)$")
+    assert(#ref==40 or (ref=="main" and name=="install.lua"))
+    requests=requests+1
+    if mode=="network" and name=="src/teleposer.lua" then return nil,"offline" end
+    disk[dest]=source(name)
+    if mode=="partial" and name=="src/touch-ui.lua" then disk[dest]="local ui={}" end
+    if mode=="empty" then disk[dest]="" end
+    if mode=="corrupt" then disk[dest]="X"..disk[dest]:sub(2) end
+    return true
+  end
+  package.loaded.filesystem=fs
+  local tmp,stderr=os.tmpname,io.stderr
+  os.tmpname=function()return "/tmp/test-installer" end
+  io.stderr={write=function() end}
+  print=function()end
+  io.open=function(p,access)
+    if p:sub(1,1)~="/" then
+      local data=source(p)
+      return {read=function()return data end,close=function()end}
+    end
+    if access:sub(1,1)=="w" then disk[p]="" end
+    if type(disk[p])~="string" then return nil,"missing "..p end
+    return {read=function()return disk[p]end,close=function()end,
+      write=function(_,data)disk[p]=data;return true end}
+  end
+  loadfile=function(p)
+    if p=="/bin/wget.lua" then return wget end
+    return load(assert(disk[p]),"="..p)
+  end
+  reset()
+  assert(install())
+  check(requests==11 and disk[app.."/src/touch-ui.lua"]==source("src/touch-ui.lua"),"Incomplete install")
+  check(disk["/home/main.lua"]=="foreign" and disk["/home/LICENSE"]=="user license"
+    and disk["/home/config.lua"]=="return {unrelated=true}","Foreign files changed")
+  launcher("--autostart");launcher("--autostart")
+  check(disk["/home/.shrc"]=="echo hello\n/home/bin/teleposer.lua\n","Startup duplicated")
+  launcher("--no-autostart")
+  check(disk["/home/.shrc"]=="echo hello\n","Other startup commands changed")
+  local custom=source("config.lua"):gsub("sides.east","sides.west")
+  disk[app.."/config.lua"]=custom
+  disk[app.."/main.lua"]="previous"
+  update()
+  check(disk[app.."/config.lua"]==custom and disk[stage.."/previous/main.lua"]=="previous","Upgrade backup")
+  check(disk[app.."/main.lua"]==source("main.lua") and not disk["/tmp/test-installer"],"Update command")
+  for _,kind in ipairs({"network","partial","empty","corrupt","commit","rollback"}) do
+    reset();assert(install())
+    disk[app.."/main.lua"]="previous"
+    mode=kind
+    check(not pcall(install),"Unexpected success "..kind)
+    check(disk["/home/main.lua"]=="foreign","Foreign file overwritten")
+    if kind=="rollback" then check(fault and disk[stage.."/previous/main.lua"]=="previous","Missing backup")
+    else check(disk[app.."/main.lua"]=="previous" and not disk[stage],"Rollback "..kind) end
+  end
+  reset()
+  check(not pcall(install,"--migrate"),"Unrelated config accepted")
+  disk["/home/config.lua"]=custom
+  assert(install("--migrate"))
+  check(disk[app.."/config.lua"]==custom and disk["/home/config.lua"]==custom,"Migration")
+  disk[app.."/pending.dat"]="pending"
+  check(not pcall(install),"Updated during pending recovery")
+  reset();disk[app]=true
+  check(not pcall(install),"Unmanaged installation overwritten")
+  reset();disk["/home/bin/teleposer.lua"]="foreign"
+  check(not pcall(install),"Launcher collision")
+  reset();assert(install("--offline"))
+  check(requests==0 and disk[app.."/version.lua"]==source("version.lua"),"Offline installation")
+  disk[app.."/config.lua"]="broken lua"
+  check(not pcall(install),"Malformed config accepted")
+  io.open,loadfile,print,os.tmpname,io.stderr=open,loadFile,output,tmp,stderr
 end
-function fs.remove(path)
- disk[path]=nil;dirs[path]=nil
- for p in pairs(disk) do if p:sub(1,#path+1)==path..'/' then disk[p]=nil end end
- return true
-end
-local function wget(flag,url,path)
- assert(flag=='-f')
- local base='https://raw.githubusercontent.com/dronf/GTNH-OC-Teleposer-Control/main/'
- assert(url:sub(1,#base)==base,'Installer downloaded upstream code')
- local name=url:sub(#base+1)
- assert(contents[name],'Unknown runtime file: '..name)
- requests=requests+1
- if mode=='network' and requests==4 then return nil,'network unavailable' end
- disk[path]=contents[name]
- if mode=='syntax' and name=='src/touch-ui.lua' then disk[path]='<html>404</html>' end
- if mode=='empty' and name=='main.lua' then disk[path]='' end
- return true
-end
-package.loaded.filesystem=fs
-package.loaded.computer={uptime=function() return 10 end}
-_G.loadfile=function(path)
- if path=='/bin/wget.lua' then return wget end
- if disk[path] then return load(disk[path], '@'..path) end
- return nil,'file not found'
-end
-_G.print=function(...) messages[#messages+1]=table.concat({...},' ') end
-local function run(kind,existing)
- reset(kind)
- if existing then
-  for _,name in ipairs(runtimeFiles) do disk['/home/'..name]='old '..name end
- end
- local ok,err=pcall(installer)
- return ok,err
-end
-local ok,err=run('fresh',false)
-check(ok,'Fresh install failed: '..tostring(err))
-check(requests==#runtimeFiles,'Missing runtime download')
-for _,name in ipairs(runtimeFiles) do check(disk['/home/'..name]==contents[name],'Incorrect installed file: '..name) end
-check(not fs.exists(stage),'Staging directory not cleaned')
-ok,err=run('update',true)
-check(ok,'Update failed: '..tostring(err))
-check(disk['/home/config.lua']=='old config.lua','Existing config overwritten')
-check(disk['/home/src/touch-ui.lua']==contents['src/touch-ui.lua'],'Touch UI not updated')
-for _,kind in ipairs({'network','syntax','empty','rename'}) do
- ok,err=run(kind,true)
- check(not ok,kind..' should fail')
- for _,name in ipairs(runtimeFiles) do check(disk['/home/'..name]=='old '..name,kind..' changed existing file: '..name) end
- check(not fs.exists(stage),kind..' left staging directory')
-end
-ok,err=run('rename',false)
-check(not ok,'Fresh failed commit should report failure')
-check(disk['/home/main.lua']==nil,'Fresh failed commit left partial install')
-local originalStderr=io.stderr
-io.stderr={write=function() end}
-ok,err=run('rollback',true)
-io.stderr=originalStderr
-check(not ok and failRestore,'Rollback failure was not exercised')
-check(fs.exists(stage) and disk[stage..'/backup/main.lua']=='old main.lua','Rollback failure deleted recoverable backup')
-_G.loadfile, _G.print = realLoadfile, realPrint
-print(checks .. ' installer assertions passed')

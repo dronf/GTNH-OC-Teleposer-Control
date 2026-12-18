@@ -1,147 +1,297 @@
--- Run from the repository root with Lua 5.2 or newer: lua tests/run.lua
-local tests = 0
-local function check(value, message)
-  assert(value, message)
-  tests = tests + 1
+-- Run from the repo root. No live files or network requests are used for simulated installs.
+local total=0
+local function check(ok,why)
+  assert(ok,why)
+  total=total+1
 end
-local focus = {name = "AWWayofTime:telepositionFocus", label = "Home", size = 1, damage = 0}
-local source, target, output, moves, failInsert, failReturn, failPulse, failSleep
-local actions = {}
-package.preload.component = function()
-  return {
-    isAvailable = function() return true end,
-    transposer = {
-      getAllStacks = function() return {getAll = function()
-        return {[0] = focus, [5] = {}, [8] = {name = 'minecraft:stone', size = 64}, [26] = focus}
-      end} end,
-      getStackInSlot = function(side) if side == 1 then return source else return target end end,
-      getInventorySize = function() return 1 end,
-      transferItem = function(from, to, count, fromSlot, toSlot)
-        moves = moves + 1
-        if from == 1 then
-          check(fromSlot == 1 and toSlot == 1, 'Incorrect insert slots')
-          if failInsert then return 0 end
-          target = source; source = nil
-        else
-          check(output == 0, 'Returned focus while signal was high')
-          if failReturn then return 0 end
-          source = target; target = nil
-        end
-        return 1
-      end
-    },
-    redstone = {setOutput = function(_, level)
-      actions[#actions + 1] = level
-      output = level
-      if level == 15 and failPulse then error('redstone error') end
-    end}
-  }
+local realOpen=io.open
+local files={}
+local fs={}
+package.loaded.filesystem=fs
+package.loaded.shell={resolve=function(path) return path end}
+function fs.exists(p) return files[p]~=nil end
+function fs.remove(p) files[p]=nil;return true end
+function fs.size(p) return #(files[p] or "") end
+function fs.lastModified() return 1700000000000 end
+function fs.isDirectory() return false end
+io.open=function(path,mode)
+  if mode=="rb" and not files[path] then return nil,"missing" end
+  if mode=="wb" then files[path]="" end
+  return {read=function() return files[path] end,close=function() end,
+    write=function(_,...) files[path]=(files[path] or "")..table.concat({...});return true end}
 end
-os.sleep = function(seconds)
-  check(seconds >= 0.1 and output == 15 and target ~= nil, 'No focus during pulse')
-  if failSleep then error('interrupted pulse') end
+local saved={}
+package.loaded.serialization={
+ serialize=function(record) saved[#saved+1]=record; return tostring(#saved) end,
+ unserialize=function(key) return saved[tonumber(key)] end
+}
+local function focus(name,tag,kind)
+  return {name="AWWayofTime:"..(kind or "telepositionFocus"),size=1,damage=0,label=name or "Home",tag=tag}
 end
-local controller = require('src.teleposer'):new(5, 1, 5)
-controller:scanTelepositionFocuses()
-check(#controller.telepositionFocuses == 2, 'Non-focus items were included')
-check(controller.telepositionFocuses[1].slot == 1 and controller.telepositionFocuses[2].slot == 27, 'Sparse slots lost')
-local function reset()
-  source, target, output, moves = focus, nil, 0, 0
-  failInsert, failReturn, failPulse, failSleep = false, false, false, false
-  actions = {}
+local chest,slot,level,high,mode,moves,history
+local tp={address="transposer-A"}
+local rs={address="redstone-B"}
+local component={transposer=tp,redstone=rs}
+function component.isAvailable(name) return component[name]~=nil end
+package.loaded.component=component
+function tp.getInventoryName(side)
+  return (side~=5 or mode=="wrong") and "tile.chest" or "tile.bloodTeleposer"
 end
-reset()
-check(controller:teleport(1), 'Valid teleport failed')
-check(source == focus and target == nil and output == 0 and moves == 2, 'Focus was not returned')
-for _, index in ipairs({0, -1, 1.5, 99, '1'}) do
-  reset(); check(not controller:teleport(index) and moves == 0, 'Accepted invalid index')
+function tp.getInventorySize() return mode=="large" and 27 or 1 end
+function tp.getStackInSlot(side,i)
+  if side~=5 then return chest[i] end
+  return slot
 end
-reset(); failInsert = true
-check(not controller:teleport(1) and output == 0 and #actions == 2, 'Pulsed after failed insertion')
-reset(); target = focus
-check(not controller:teleport(1) and moves == 0, 'Used occupied teleposer')
-reset(); source = {name = focus.name, label = 'Different destination', size = 1, damage = 0}
-check(not controller:teleport(1) and moves == 0, 'Used stale selection')
-reset(); failReturn = true
-check(not controller:teleport(1) and target == focus and output == 0, 'Lost return failure')
-check(not controller:teleport(1), 'Allowed retry with stranded focus')
-reset(); failPulse = true
-check(not controller:teleport(1) and output == 0 and source == focus, 'Pulse error did not clean up')
-reset(); failSleep = true
-check(not controller:teleport(1) and output == 0 and source == focus, 'Sleep error did not clean up')
-package.preload.filesystem = function() return {} end
-package.preload.event = function() return {} end
-local logger = require('lib.logger-lib'):new('Test', 0, {})
-logger.getTime = function() return 'now' end
-check(logger:formatMessage('{Message}', 'warning', '100% %1 done') == '100% %1 done', 'Percent characters broke logging')
-print(tests .. ' assertions passed')
-
--- Exercise the real menu loop with a fake terminal and controller.
-local rows, screens, iteration = {}, {}, 0
-local fake = {telepositionFocuses = {}}
-for i = 1, 10 do fake.telepositionFocuses[i] = {name = 'Destination ' .. i} end
-function fake:scanTelepositionFocuses() self.telepositionFocuses = {} end
-local console = {}
-function console:getResolution() return 80, 12 end
-function console:clear() rows = {} end
-function console:writeLine(line) rows[#rows + 1] = line end
-function console:createReader() return {conditions = {}} end
-function console:createCondition() return {} end
-function console:read(reader)
-  iteration = iteration + 1
-  screens[iteration] = table.concat(rows, '\n')
-  check(not reader.conditions.index.condition(1.5), 'Menu accepted fraction')
-  if iteration == 1 then
-    check(screens[1]:find('p1%-p2') ~= nil, 'Exact page multiple produced extra page')
-    reader.conditions.page.callback('p2')
-  elseif iteration == 2 then
-    check(screens[2]:find('[6] Destination 6', 1, true) ~= nil, 'Second page missing')
-    reader.conditions.scan.callback('s')
+function tp.getAllStacks(side)
+  assert(side==1 or side==0)
+  if mode=="offline" then return nil,"disconnected" end
+  local stacks={}
+  for i,v in pairs(chest) do stacks[i-1]=v end
+  stacks[100]={}
+  return {getAll=function()return stacks end}
+end
+function tp.transferItem(from,to,count,a,b)
+  moves=moves+1
+  assert(count==1)
+  if from~=5 then
+    assert(to==5 and b==1 and not slot)
+    if mode=="insert" then return 0 end
+    if mode=="race" then chest[a]=focus("Home","B") end
+    slot,chest[a]=chest[a],nil
+    history[#history+1]=a
   else
-    check(screens[3]:find('[0-0]', 1, true) ~= nil, 'Empty rescan left invalid page')
-    error('MENU_TEST_DONE')
+    assert(level==0 and from==5 and a==1 and to~=5 and not chest[b])
+    if mode=="blocked" then return 0 end
+    chest[b],slot=slot,nil
+  end
+  return 1
+end
+function rs.getOutput() return level end
+function rs.setOutput(side,value)
+  assert(side==1 or side==0)
+  if mode=="reset" and value==0 and level==15 then error("line disconnected") end
+  level=value
+  if level==15 then
+    assert(slot)
+    high=high+1
+    if mode=="pulse" then error("high uncertain") end
   end
 end
-package.loaded.config = nil
-package.preload.config = function() return {teleposer = fake, touchInterface = false} end
-package.loaded['lib.console-lib'] = {new = function() return console end}
-package.loaded['lib.program-lib'] = {new = function()
-  return {
-    registerShutdown = function() end, registerLogo = function() end, registerInit = function() end,
-    registerThread = function(self, callback) self.loop = callback end,
-    start = function(self) self.loop() end
-  }
-end}
-local ok, err = pcall(dofile, 'main.lua')
-check(not ok and tostring(err):find('MENU_TEST_DONE', 1, true) ~= nil, 'Menu crashed unexpectedly: ' .. tostring(err))
-print(tests .. ' total assertions passed, including menu regression checks')
-
-dofile("tests/touch-ui.lua")
-
--- Verify main.lua selects touch mode for existing configs and wires cleanup.
-local started, initialized, closed, resetOutput = false, false, false, false
-package.loaded.config = nil
-package.preload.config = function()
-  return {teleposer = {
-    resetOutput = function() resetOutput = true end,
-    scanTelepositionFocuses = function() end
-  }}
+local function reset()
+  files,chest,slot,level,high,mode,moves,history={},{[1]=focus("Home","A"),[27]=focus("Farm","F")},nil,0,0,"",0,{}
 end
-package.loaded['src.touch-ui'] = {new = function()
-  return {init = function() initialized = true end,
-    run = function() started = true end, close = function() closed = true end}
+local function new(options)
+  local c=require("src.teleposer"):new(5,1,1)
+  c:configure(options or {})
+  assert(c:start())
+  return c
+end
+os.sleep=function() if mode=="sleep" then error("interrupted") end end
+reset()
+chest[5]={name="minecraft:stone",size=1}
+local c=new()
+check(#c.telepositionFocuses==2 and c.telepositionFocuses[2].slot==27,"Sparse slots/filter")
+for _,i in ipairs({-1,0,1.5,3,"1"}) do
+  check(not c:teleport(i) and moves==0,"Invalid index")
+end
+check(c:teleport(2) and history[1]==27 and chest[27].tag=="F" and high==1 and level==0,"Round trip")
+for _,kind in ipairs({"wrong","large","occupied","insert","stale","retag","race","removed"}) do
+  reset(); c=new();mode=kind
+  if kind=="occupied" then slot=focus("Other","Z") end
+  if kind=="stale" then chest[1].label="Changed" end
+  if kind=="retag" then chest[1].tag="B" end
+  if kind=="removed" then chest[1]=nil end
+  check(not c:teleport(1) and high==0 and level==0,"Unexpected pulse "..kind)
+  if kind=="race" then check(not c:recover() and slot.tag=="B","Moved unknown replacement") end
+end
+for _,kind in ipairs({"sleep","pulse"}) do
+  reset(); c=new(); mode=kind
+  check(not c:teleport(1) and level==0 and chest[1] and not slot,"Pulse cleanup "..kind)
+end
+reset(); c=new(); mode="reset"
+local ok,status,detail=c:teleport(1)
+check(not ok and c.locked and level==15 and status:find("HIGH") and status:find("Focus left"),"Live output warning")
+check(not c:teleport(2) and high==1,"Retry on live line")
+mode=""
+check(c:recover() and level==0 and chest[1] and not slot and high==1,"Recover without re-pulsing")
+reset(); c=new(); mode="blocked"
+ok,status=c:teleport(1)
+check(not ok and status:find("Pulse sent") and c.locked and level==0,"Post-pulse failure")
+mode=""
+local restarted=require("src.teleposer"):new(5,1,1)
+check(not restarted:start() and restarted.locked,"Restart ignored pending transfer")
+chest[1]=focus("Wrong","B")
+check(not restarted:recover() and slot and chest[1].tag=="B","Overwrite on recovery")
+chest[1]=nil
+check(restarted:recover() and chest[1].tag=="A" and high==1,"Restart recovery")
+reset();chest[1].tag=nil;c=new();mode="blocked";c:teleport(1);mode=""
+check(not c:recover() and slot,"Untagged recovery")
+slot=nil;check(c:recover(),"Manual return did not unlock")
+reset()
+for i,k in ipairs({"enhanced","reinforced","demonic"}) do chest[i]=focus(k,k,k.."TelepositionFocus") end
+c=new({favorites={"Farm","reinforced"},categories={Farm="Base"}})
+check(c.telepositionFocuses[1].category=="Base" and c.telepositionFocuses[2].slot==2,"Favorite order")
+check(c.blocked==3 and not c:teleport(2) and high==0,"Area lock")
+c=new({allowAreaFocuses=true})
+check(c:teleport(1) and high==1,"Explicit area setting")
+mode="offline"
+check(not c:scanTelepositionFocuses() and c.stale and #c.telepositionFocuses==0,"Stale scan")
+check(not c:teleport(1) and high==1,"Stale activation")
+mode=""
+check(c:scanTelepositionFocuses() and not c.stale,"Rescan recovery")
+reset();chest[1].tag=nil;chest[2]=focus("Home",nil);c=new()
+check(not c:teleport(1) and high==0,"Untagged duplicate accepted")
+reset();c=new();mode="insert";c:teleport(1)
+check(not c.locked and not files["pending.dat"],"Rejected insertion left a journal")
+local log=require("lib.logger-lib"):new("Test",0,{})
+check(log:formatMessage("{Message}","warning","100% %1 done")=="100% %1 done","Log percent")
+local logged=false
+log.handlers={{logLevel="warning",messageFormat="{Message}",log=function()error("disk full")end},
+  {logLevel="warning",messageFormat="{Message}",log=function() logged=true end}}
+log:warning("test");check(logged,"One handler blocked the next")
+
+package.loaded.unicode=dofile("tests/touch-ui.lua")
+local now,precise,w,h,screen,events,listeners,quitting=0,true,160,50,{}, {},{},false
+local gpu={}
+component.gpu=gpu
+function gpu.maxResolution()return 160,50 end
+function gpu.getScreen()return "wall" end
+function gpu.getResolution()return w,h end
+function gpu.setResolution(x,y) w,h=x,y end
+function gpu.getBackground()return 0 end
+function gpu.getForeground()return 0xffffff end
+function gpu.setForeground()end
+function gpu.setBackground()end
+function gpu.fill(x,y,a,b)
+  assert(x>0 and y>0 and x+a-1<=w and y+b-1<=h,"Out of bounds fill")
+end
+function gpu.set(x,y,s)
+  assert(x>0 and y>0 and x+package.loaded.unicode.wlen(s)-1<=w and y<=h,"Out of bounds text")
+  screen[#screen+1]=s
+end
+function component.proxy(address)
+  assert(address=="wall")
+  return {isPrecise=function()return precise end,setPrecise=function(value)precise=value end}
+end
+package.loaded.computer={uptime=function()return now end}
+package.loaded.term={clear=function()end}
+package.loaded.sides={east=5,up=1,down=0}
+package.loaded.keyboard={keys={q=16,left=203,right=205,s=31,r=19,enter=28,back=14,numpadenter=156}}
+local function emit(...)
+  for _,listener in pairs(listeners) do
+    if listener[1]==(...) then listener[2](...) end
+  end
+  return ...
+end
+package.loaded.event={
+  listen=function(name,fn) local i=#listeners+1;listeners[i]={name,fn};return i end,
+  cancel=function(id)listeners[id]=nil end,
+  pull=function()
+    local e=assert(table.remove(events,1),"Event loop did not quit")
+    if type(e)=="function" then return e() end
+    return emit(table.unpack(e))
+  end
+}
+os.sleep=function(t)
+  now=now+t
+  if t==0.2 and quitting then emit("key_down","kbd",113,16) end
+end
+local function fillChest()
+  reset()
+  chest={}
+  for i=1,54 do chest[i*2]=focus("Place "..i,"tag"..i) end
+  chest[2].label=string.rep("界",50)
+end
+fillChest()
+c=new()
+local view=require("src.touch-ui"):new(c,{},"1.2.0")
+view:init()
+check(w==100 and h==50 and not precise,"Display init")
+local state={page=1,pages=3,status="Ready",detail=""}
+view:draw(state)
+for i=1,24 do
+  local x,y=3+((i-1)%4)*24,5+math.floor((i-1)/4)*6
+  local action,index=view:hit("wall",x+21,y+4,0)
+  check(action=="teleport" and index==i,"Hit area "..i)
+end
+check(not view:hit("other",3,5,0) and not view:hit("wall",3,5,1) and not view:hit("wall",25,5,0),"Invalid hit")
+check(not view:hit("wall",3,46,0),"First page previous")
+local initial=#screen;view:draw(state);check(#screen==initial,"Idle repaint")
+state.page=3;view:draw(state)
+check(not view:hit("wall",75,46,0) and not view:hit("wall",51,11,0),"Last page blanks")
+view:close()
+gpu.setResolution(160,50)
+for _,count in ipairs({0,1,24,25,48,54}) do
+  reset();chest={}
+  for i=1,count do chest[i]=focus("D"..i,tostring(i)) end
+  c=new()
+  local pages=math.max(1,math.ceil(count/24))
+  local v=require("src.touch-ui"):new(c,{},"1.2.0")
+  v:init()
+  v:draw({page=pages,pages=pages})
+  local enabled=0
+  for _,b in ipairs(v.buttons) do if b.action=="teleport" then enabled=enabled+1 end end
+  check(enabled==count-24*(pages-1),"Partial page "..count)
+  v:close()
+end
+gpu.setResolution(160,50)
+fillChest()
+local oldPrint,oldWrite=print,io.write
+print=function()end
+io.write=function()end
+local function tap(x,y) return {"touch","wall",x,y,0} end
+local function key(ch,code) return {"key_down","kbd",ch,code} end
+local function launch(...) return assert(loadfile("main.lua"))(...) end
+level=15
+launch("--check")
+check(level==15 and moves==0,"Diagnostic writes")
+events={{"thread_exit"},tap(75,46),tap(75,46),tap(27,11),tap(27,11),tap(86,1)}
+launch()
+check(high==1 and history[1]==108 and chest[108].tag=="tag54","Double tap/page 3 routing")
+check(precise and w==160 and h==50 and next(listeners)==nil,"Exit cleanup")
+fillChest();quitting=true
+events={tap(3,5)}
+launch()
+check(high==1 and moves==2 and level==0 and chest[2] and not slot,"Quit interrupted transfer")
+quitting=false
+reset()
+events={function() now=now+6;chest[2]=focus("New","added") end,
+  tap(27,5),function() now=now+2 end,tap(27,5),key(113,16)}
+launch()
+check(high==1 and history[1]==2,"Auto refresh and stale hit suppression")
+reset();mode="blocked"
+events={tap(3,5),function()mode="";return emit("touch","wall",51,46,0)end,tap(86,1)}
+launch()
+check(moves==3 and high==1 and chest[1] and not slot,"Recover touch")
+reset()
+events={function()mode="offline";return emit("touch","wall",27,46,0)end,
+  tap(3,5),function()mode="";return emit("touch","wall",27,46,0)end,
+  function()now=now+2 end,tap(3,5),tap(86,1)}
+launch()
+check(high==1 and chest[1] and not slot,"Failed scan or retry")
+reset()
+local realReset=rs.setOutput
+local stderr=io.stderr
+io.stderr={write=function()end}
+events={function()
+  rs.setOutput=function()error("redstone removed")end
+  return emit("key_down","kbd",113,16)
 end}
-package.loaded['lib.program-lib'] = {new = function()
-  return {
-    registerShutdown = function(self, callback) self.shutdown = callback end,
-    registerLogo = function() end,
-    registerInit = function(self, callback) self.init = callback end,
-    registerThread = function(self, callback) self.loop = callback end,
-    start = function(self) self.init(); self.loop(); self.shutdown() end
-  }
-end}
-dofile('main.lua')
-check(initialized and started, 'Main did not default to touchscreen mode')
-check(closed and resetOutput, 'Main did not wire touch and redstone cleanup')
-print('Main touchscreen startup and cleanup checks passed')
-dofile("tests/installer.lua")
+launch()
+check(precise and w==160 and h==50,"Reset error skipped display cleanup")
+rs.setOutput=realReset
+io.stderr=stderr
+local readConfig=dofile
+_G.dofile=function(name)
+  local x=readConfig(name)
+  if name=="config.lua" then x.touchInterface=false end
+  return x
+end
+reset()
+events={key(49,2),key(13,28),key(4,32)}
+launch()
+check(high==1 and chest[1] and not slot,"Text activation and EOF")
+_G.dofile=readConfig
+io.open,print,io.write=realOpen,oldPrint,oldWrite
+dofile("tests/installer.lua")(check)
+print(total.." regression checks passed")
