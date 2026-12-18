@@ -89,7 +89,10 @@ local function activate(action,index)
     scan(false)
     return
   elseif action=="teleport" then
-    if computer.uptime()<s.readyAt then return end
+    if computer.uptime()<s.readyAt then
+      if not ui then draw() end
+      return
+    end
     if ui then ui:status({status="Activating destination...",detail=""}) end
     result(c:teleport(index))
   else return end

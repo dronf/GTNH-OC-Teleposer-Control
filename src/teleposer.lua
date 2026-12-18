@@ -268,7 +268,10 @@ function controller:teleport(index)
     if inserted then phase = phase.."  /  Focus left in pad" end
     messages[#messages+1] = tostring(resetError)
   end
-  if not returned then messages[#messages+1] = tostring(returnError) end
+  if not returned then
+    phase = phase.."  /  Return unverified"
+    messages[#messages+1] = tostring(returnError)
+  end
   if not ok then messages[#messages+1] = tostring(reason) end
   if self.locked then phase = phase.."  /  Locked" end
   return false, phase, table.concat(messages,"  /  ")

@@ -49,7 +49,7 @@ descriptor:
         - key: storageSide
           type: side
           label: Storage Side
-          default: sides.up
+          default: sides.down
           description: Side of the transposer facing the storage chest
 
         - key: redstoneSide
