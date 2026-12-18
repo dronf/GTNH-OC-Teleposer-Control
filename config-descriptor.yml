@@ -16,7 +16,7 @@ descriptor:
           type: string
           default: Teleposer Control
           label: Name
-          description: Name witch will be displayed in discord
+          description: Name displayed in Discord
 
         - key: timeZone
           type: integer
@@ -35,22 +35,28 @@ descriptor:
       name: Teleposer Controller
       defaultOpen: true
       fields:
+        - key: touchInterface
+          type: boolean
+          default: true
+          label: Touchscreen
+          description: Use the Tier 3 destination grid
         - key: teleposerSide
+          default: sides.east
           type: side
           label: Teleposer Side
-          description: Side of the transposer witch connected to teleposer
+          description: Side of the transposer facing the teleposer
         
         - key: storageSide
           type: side
           label: Storage Side
           default: sides.up
-          description: Side of the transposer witch connected storage chest
+          description: Side of the transposer facing the storage chest
 
         - key: redstoneSide
           type: side
           label: Redstone Side
           default: sides.up
-          description: Side of the Redstone I/O witch connected to teleposer
+          description: Side of the Redstone I/O facing the teleposer
 
   configTemplate: |
     local sides = require("sides")
@@ -62,8 +68,12 @@ descriptor:
     local teleposer = require("src.teleposer")
 
     local config = {
-      enableAutoUpdate = false, -- Enable auto update on start
-      touchInterface = true, -- 24 destination buttons on a Tier 3 screen
+      refreshSeconds = 5, -- Use 0 for manual scans only
+      touchInterface = <field>touchInterface</field>,
+      allowAreaFocuses = false, -- Larger focuses can move nearby equipment
+      favorites = {}, -- Ordered anvil names, e.g. {"Home", "Factory"}
+      categories = {}, -- e.g. {["Factory"]="Industry", ["Moon"]="Space"}
+      colors = {Industry=0x276750, Space=0x554582, Outpost=0x854E2A},
 
       logger = loggerLib:newFormConfig({
         name = "<field>name</field>",
@@ -83,9 +93,9 @@ descriptor:
       }),
 
       teleposer = teleposer:newFormConfig({
-        teleposerSide = <field>teleposerSide</field>, -- Side of the transposer witch connected to teleposer
-        storageSide = <field>storageSide</field>, -- Side of the transposer witch connected storage chest
-        redstoneSide = <field>redstoneSide</field> -- Side of the Redstone I/O witch connected to teleposer
+        teleposerSide = <field>teleposerSide</field>, -- Side of the transposer facing the teleposer
+        storageSide = <field>storageSide</field>, -- Side of the transposer facing the storage chest
+        redstoneSide = <field>redstoneSide</field> -- Side of the Redstone I/O facing the teleposer
       })
     }
 

@@ -1,6 +1,1 @@
-local versions = {
-  programVersion = "1.1.0",
-  configVersion = 1
-}
-
-return versions
+return {programVersion = "1.2.0", configVersion = 2}

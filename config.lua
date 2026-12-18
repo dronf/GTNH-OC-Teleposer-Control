@@ -7,8 +7,12 @@ local fileLoggerHandler = require("lib.logger-handler.file-logger-handler-lib")
 local teleposer = require("src.teleposer")
 
 local config = {
-  enableAutoUpdate = false, -- Enable auto update on start
-  touchInterface = true, -- 24 destination buttons on a Tier 3 screen
+  refreshSeconds = 5, -- Use 0 for manual scans only
+  touchInterface = true,
+  allowAreaFocuses = false, -- Larger focuses can move nearby equipment
+  favorites = {}, -- Ordered anvil names, e.g. {"Home", "Factory"}
+  categories = {}, -- e.g. {["Factory"]="Industry", ["Moon"]="Space"}
+  colors = {Industry=0x276750, Space=0x554582, Outpost=0x854E2A},
 
   logger = loggerLib:newFormConfig({
     name = "Teleposer Control",
@@ -28,9 +32,9 @@ local config = {
   }),
 
   teleposer = teleposer:newFormConfig({
-    teleposerSide = sides.east, -- Side of the transposer witch connected to teleposer
-    storageSide = sides.up, -- Side of the transposer witch connected storage chest
-    redstoneSide = sides.up -- Side of the Redstone I/O witch connected to teleposer
+    teleposerSide = sides.east, -- Side of the transposer facing the teleposer
+    storageSide = sides.up, -- Side of the transposer facing the storage chest
+    redstoneSide = sides.up -- Side of the Redstone I/O facing the teleposer
   })
 }
 

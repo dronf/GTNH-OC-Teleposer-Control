@@ -1,145 +1,116 @@
 local component = require("component")
-local event = require("event")
-local computer = require("computer")
 local unicode = require("unicode")
-
 local ui = {}
-local function text(value, width)
-  local s = tostring(value or ""):gsub("[%c]", " ")
+ui.__index = ui
+
+local function fit(s, width)
+  s = tostring(s or ""):gsub("%c", " ")
   if unicode.wlen(s) <= width then return s end
-  local result = ""
-  for i = 1, unicode.len(s) do
-    local char = unicode.sub(s, i, i)
-    if unicode.wlen(result .. char) > width - 3 then break end
-    result = result .. char
-  end
-  return result .. "..."
+  local n = math.min(width - 3, unicode.len(s))
+  while unicode.wlen(unicode.sub(s, 1, n)) > width - 3 do n = n - 1 end
+  return unicode.sub(s, 1, n) .. "..."
 end
 
-function ui:new(controller, logger)
-  local obj = {controller = controller, logger = logger, gpu = component.gpu,
-    page = 1, buttons = {}, status = "Touch a destination to teleport", detail = "",
-    busy = false, readyAt = 0}
-  return setmetatable(obj, {__index = self})
+local bg, white, muted = 0x101820, 0xFFFFFF, 0xAAB8C5
+local active, disabled, accent = 0x245A78, 0x252C34, 0x8FE3C1
+local function inside(r, x, y)
+  return x >= r.x and x < r.x+r.w and y >= r.y and y < r.y+r.h
+end
+
+function ui:new(controller, config, version)
+  return setmetatable({gpu=component.gpu, controller=controller, colors=config.colors or {},
+    version=version, buttons={}, cache={}},self)
 end
 
 function ui:init()
-  local w, h = self.gpu.maxResolution()
-  assert(w >= 100 and h >= 50, "Touch interface requires a Tier 3 GPU and screen; set touchInterface = false for text mode")
-  self.screenAddress = assert(self.gpu.getScreen(), "GPU is not bound to a screen")
-  self.screen = component.proxy(self.screenAddress)
-  self.wasPrecise = self.screen.isPrecise()
+  local w,h = self.gpu.maxResolution()
+  assert(w>=100 and h>=50, "Tier 3 screen and GPU needed. Set touchInterface = false for text mode")
+  self.address = assert(self.gpu.getScreen(), "GPU has no screen")
+  self.screen = component.proxy(self.address)
+  self.precise = self.screen.isPrecise()
   self.screen.setPrecise(false)
-  self.gpu.setResolution(100, 50)
+  self.gpu.setResolution(100,50)
+  self.gpu.setBackground(bg)
+  self.gpu.fill(1,1,100,50," ")
 end
 
 function ui:close()
-  if self.screen and self.wasPrecise ~= nil then self.screen.setPrecise(self.wasPrecise) end
+  if self.screen and self.precise ~= nil then self.screen.setPrecise(self.precise) end
 end
 
-function ui:pageCount()
-  return math.max(1, math.ceil(#self.controller.telepositionFocuses / 24))
+-- Keep the grid stable during a transfer. Only changed rectangles are repainted.
+function ui:paint(x,y,w,h,label,color,fg,left)
+  local key = y*100+x
+  local old = self.cache[key]
+  label = fit(label,w)
+  if old and old.label==label and old.color==color and old.fg==fg then return end
+  local gpu = self.gpu
+  gpu.setBackground(color)
+  gpu.setForeground(fg)
+  gpu.fill(x,y,w,h," ")
+  if label ~= "" then
+    gpu.set(x+(left and 0 or math.floor((w-unicode.wlen(label))/2)),y+math.floor(h/2),label)
+  end
+  self.cache[key] = {label=label,color=color,fg=fg}
 end
 
-function ui:button(x, y, width, height, label, action, index, enabled)
-  local active = enabled and not self.busy
-  self.gpu.setBackground(active and 0x245A78 or 0x252C34)
-  self.gpu.setForeground(active and 0xFFFFFF or 0x89939E)
-  self.gpu.fill(x, y, width, height, " ")
-  label = text(label, width - 2)
-  self.gpu.set(x + math.floor((width - unicode.wlen(label)) / 2), y + math.floor(height / 2), label)
-  if active then
-    self.buttons[#self.buttons + 1] = {x = x, y = y, width = width, height = height,
-      action = action, index = index}
+function ui:button(x,y,w,h,label,action,color,index)
+  self:paint(x,y,w,h,label,action and color or disabled,action and white or muted)
+  if action then
+    self.buttons[#self.buttons+1]={x=x,y=y,w=w,h=h,action=action,index=index}
   end
 end
 
-function ui:line(y, label, color)
-  self.gpu.setBackground(0x101820)
-  self.gpu.setForeground(color or 0xFFFFFF)
-  self.gpu.set(3, y, text(label, 96))
-end
-
-function ui:draw()
-  self.page = math.max(1, math.min(self.page, self:pageCount()))
-  self.buttons = {}
-  self.gpu.setBackground(0x101820)
-  self.gpu.setForeground(0xFFFFFF)
-  self.gpu.fill(1, 1, 100, 50, " ")
-  self:line(2, "TELEPOSER CONTROL")
-  self:line(3, #self.controller.telepositionFocuses .. " destinations  |  Page " .. self.page .. " / " .. self:pageCount())
-  for cell = 1, 24 do
-    local index = (self.page - 1) * 24 + cell
-    local focus = self.controller.telepositionFocuses[index]
-    self:button(3 + ((cell - 1) % 4) * 24, 5 + math.floor((cell - 1) / 4) * 6,
-      22, 5, focus and (index .. ". " .. focus.name) or "-", "teleport", index, focus ~= nil)
-  end
-  if #self.controller.telepositionFocuses == 0 then
-    self:line(41, "No focuses found. Put named focuses in storage and press Scan.")
-  end
-  self:line(42, self.status, self.failed and 0xFFAA88 or 0x8FE3C1)
-  self:line(43, self.detail)
-  self:button(3, 46, 22, 3, "< Previous", "previous", nil, self.page > 1)
-  self:button(27, 46, 22, 3, "Scan storage", "scan", nil, true)
-  self:button(51, 46, 22, 3, "Quit", "quit", nil, true)
-  self:button(75, 46, 22, 3, "Next >", "next", nil, self.page < self:pageCount())
-  self:line(50, "One tap activates a destination  |  S: scan  |  Left/Right: page  |  Q: quit", 0xAAB8C5)
-end
-
-function ui:activate(action, index)
-  if self.busy then return end
-  if action == "previous" then self.page = math.max(1, self.page - 1)
-  elseif action == "next" then self.page = math.min(self:pageCount(), self.page + 1)
-  elseif action == "quit" then event.push("exit"); return
-  elseif action == "scan" or action == "teleport" then
-    if computer.uptime() < self.readyAt then return end
-    if action == "teleport" and not self.controller.telepositionFocuses[index] then return end
-    self.busy = true
-    self.failed = false
-    self.detail = ""
-    self.status = action == "scan" and "Scanning storage..." or "Teleporting..."
-    self:draw()
-    local ok, result, reason
-    if action == "scan" then
-      ok, result = pcall(function() self.controller:scanTelepositionFocuses() end)
-      self.page = 1
-      self.status = ok and "Storage scanned" or "Storage scan failed"
-      self.detail = ok and "" or tostring(result)
-    else
-      local name = self.controller.telepositionFocuses[index].name
-      ok, result, reason = pcall(function() return self.controller:teleport(index) end)
-      self.status = ok and result and "Pulse sent; focus returned" or "Teleport failed"
-      self.detail = name .. " - " .. ((ok and result) and "Arrival and LP are not monitored" or tostring(ok and reason or result))
-      ok = ok and result == true
+function ui:hit(address,x,y,button)
+  if address==self.address and button==0 then
+    for _,r in ipairs(self.buttons) do
+      if inside(r,x,y) then return r.action,r.index end
     end
-    self.busy = false
-    self.failed = not ok
-    -- Queued double taps are ignored while the UI recovers after an operation.
-    self.readyAt = computer.uptime() + 1
-    if not ok and self.logger then self.logger:warning(self.status .. ": " .. self.detail) end
   end
-  self:draw()
 end
 
-function ui:handle(name, address, x, y, button)
-  if name == "touch" and address == self.screenAddress and button == 0 then
-    for _, rect in ipairs(self.buttons) do
-      if x >= rect.x and x < rect.x + rect.width and y >= rect.y and y < rect.y + rect.height then
-        self:activate(rect.action, rect.index)
-        return
-      end
+function ui:status(s)
+  self:paint(3,42,96,1,s.status,bg,s.failed and 0xFFAD86 or accent,true)
+  self:paint(3,43,96,1,s.detail,bg,white,true)
+end
+
+function ui:draw(s)
+  local c = self.controller
+  local list = c.telepositionFocuses
+  self.buttons={}
+  self:paint(3,2,78,1,"TELEPOSER CONTROL   /   v"..self.version,bg,white,true)
+  self:paint(3,3,78,1,#list.." destinations   /   Page "..s.page.." of "..s.pages,bg,muted,true)
+  self:button(86,1,13,3,"Quit","quit",0x573C4D)
+  for cell=1,24 do
+    local i=(s.page-1)*24+cell
+    local f=list[i]
+    local label,color,action="-",active,nil
+    if f then
+      local prefix = (f.favorite and "* " or "") .. (f.area>1 and f.area.."x " or "")
+      if f.blocked then prefix="LOCK "..f.area.."x " end
+      -- Physical slot remains visible even for duplicate or shortened names.
+      label=fit(prefix..f.slot.."  "..f.name,20)
+      color=self.colors[f.category] or active
+      if not (f.blocked or c.locked or c.stale) then action="teleport" end
     end
-  elseif name == "key_down" then
-    -- key_down's third/fourth fields are character and keyboard scan code.
-    if y == 203 then self:activate("previous")
-    elseif y == 205 then self:activate("next")
-    elseif y == 31 then self:activate("scan") end
-  elseif name == "interrupted" then event.push("exit") end
-end
-
-function ui:run()
-  self:draw()
-  while true do self:handle(event.pull()) end
+    self:button(3+((cell-1)%4)*24,5+math.floor((cell-1)/4)*6,22,5,label,action,color,i)
+  end
+  local note = "* Favorite   /   Numbers show chest slots"
+  if c.locked then note="LOCKED   /   Inspect the pad, then use Recover"
+  elseif c.stale then note="Destinations unavailable. Scan storage to retry."
+  elseif #list==0 then note="No focuses found. Add named focuses to the chest."
+  else
+    if c.hidden>0 then note=note.."   /   Missing NBT" end
+    if c.duplicate>0 then note=note.."   /   Duplicate names" end
+    if c.blocked>0 then note=note.."   /   Area locked" end
+  end
+  self:paint(3,41,96,1,note,bg,muted,true)
+  self:status(s)
+  self:button(3,46,22,3,"< Previous",s.page>1 and "previous",active)
+  self:button(27,46,22,3,"Scan storage",not c.locked and "scan",active)
+  self:button(51,46,22,3,"Recover",c.locked and "recover",0x935225)
+  self:button(75,46,22,3,"Next >",s.page<s.pages and "next",active)
+  self:paint(3,50,96,1,"One tap activates   /   S Scan   /   Left and Right Page   /   R Recover   /   Q Quit",bg,muted,true)
 end
 
 return ui

@@ -60,3 +60,7 @@ luac.out
 # Ignore all local history of files
 .history
 .ionide
+# Local controller state
+pending.dat
+logs.log*
+.teleposer
