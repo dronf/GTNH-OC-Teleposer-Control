@@ -8,6 +8,7 @@ local teleposer = require("src.teleposer")
 
 local config = {
   enableAutoUpdate = false, -- Enable auto update on start
+  touchInterface = true, -- 24 destination buttons on a Tier 3 screen
 
   logger = loggerLib:newFormConfig({
     name = "Teleposer Control",

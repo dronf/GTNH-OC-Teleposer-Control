@@ -103,7 +103,7 @@ function console:read(reader)
   end
 end
 package.loaded.config = nil
-package.preload.config = function() return {teleposer = fake} end
+package.preload.config = function() return {teleposer = fake, touchInterface = false} end
 package.loaded['lib.console-lib'] = {new = function() return console end}
 package.loaded['lib.program-lib'] = {new = function()
   return {
@@ -115,3 +115,32 @@ end}
 local ok, err = pcall(dofile, 'main.lua')
 check(not ok and tostring(err):find('MENU_TEST_DONE', 1, true) ~= nil, 'Menu crashed unexpectedly: ' .. tostring(err))
 print(tests .. ' total assertions passed, including menu regression checks')
+
+dofile("tests/touch-ui.lua")
+
+-- Verify main.lua selects touch mode for existing configs and wires cleanup.
+local started, initialized, closed, resetOutput = false, false, false, false
+package.loaded.config = nil
+package.preload.config = function()
+  return {teleposer = {
+    resetOutput = function() resetOutput = true end,
+    scanTelepositionFocuses = function() end
+  }}
+end
+package.loaded['src.touch-ui'] = {new = function()
+  return {init = function() initialized = true end,
+    run = function() started = true end, close = function() closed = true end}
+end}
+package.loaded['lib.program-lib'] = {new = function()
+  return {
+    registerShutdown = function(self, callback) self.shutdown = callback end,
+    registerLogo = function() end,
+    registerInit = function(self, callback) self.init = callback end,
+    registerThread = function(self, callback) self.loop = callback end,
+    start = function(self) self.init(); self.loop(); self.shutdown() end
+  }
+end}
+dofile('main.lua')
+check(initialized and started, 'Main did not default to touchscreen mode')
+check(closed and resetOutput, 'Main did not wire touch and redstone cleanup')
+print('Main touchscreen startup and cleanup checks passed')

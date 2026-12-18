@@ -2,6 +2,19 @@
 
 # GTNH-OC-Teleposer-Control
 
+## Touchscreen edition
+
+The fork's `fix/teleposer-reliability` branch includes a Tier 3 touchscreen interface for a 3x3 screen wall: **24 destinations per page**, Previous/Next, Scan storage, and Quit. Tap a destination once to activate it. No entity detector is required.
+
+Touch mode is enabled by default. Set `touchInterface = false` in `config.lua` to use the keyboard menu. Keep `enableAutoUpdate = false` so upstream updates do not replace this version.
+
+See [installation and validation](LOCAL-UPDATE.md) before installing. This version has Lua 5.2 regression coverage but still needs an in-game GTNH 2.9.3 check.
+
+![Touchscreen preview with example destinations](docs/touch-interface.png)
+
+*Preview rendered from the UI's GPU drawing commands; actual screen proportions depend on your screen wall.*
+
+
 ## Content
 
 - [Information](#information)

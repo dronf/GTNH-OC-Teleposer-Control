@@ -11,6 +11,7 @@ local archiveName = "TeleposerControl"
 
 local program = programLib:new(config.logger, config.enableAutoUpdate, version, repository, archiveName)
 local console = consoleLib:new()
+local touchUI
 
 local logo = {
   " _____    _                                   ____            _             _ ",
@@ -24,6 +25,10 @@ local logo = {
 local function init()
   config.teleposer:resetOutput()
   config.teleposer:scanTelepositionFocuses()
+  if config.touchInterface ~= false then
+    touchUI = require("src.touch-ui"):new(config.teleposer, config.logger)
+    touchUI:init()
+  end
 end
 
 local function loop()
@@ -89,8 +94,13 @@ local function loop()
   end
 end
 
-program:registerShutdown(function() config.teleposer:resetOutput() end)
+program:registerShutdown(function()
+  config.teleposer:resetOutput()
+  if touchUI then touchUI:close() end
+end)
 program:registerLogo(logo)
 program:registerInit(init)
-program:registerThread(loop)
+program:registerThread(function()
+  if touchUI then touchUI:run() else loop() end
+end)
 program:start()

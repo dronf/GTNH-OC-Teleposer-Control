@@ -12,6 +12,14 @@ Changes:
 - Fix log messages containing percent signs.
 - Disable upstream auto-update in both configuration templates to preserve these local fixes.
 
+## Touchscreen interface
+
+Touch mode is enabled by default (`touchInterface = true`, also the default for older configs without this field). It sets the bound Tier 3 screen to 100x50 (square character-cell proportions for the 3x3 wall) and displays 24 destinations per page in a 4-column, 6-row grid, designed for a 3x3 screen wall. The physical wall size is not detected or enforced.
+
+Tap a destination once to activate it immediately. Previous/Next are disabled at page boundaries; unused cells cannot activate anything. Scan storage refreshes destinations and returns to page 1. Quit or Q exits. Left/Right arrows change page; S scans storage. No entity detector is needed and there are no player access restrictions.
+
+During a transfer all buttons are disabled; destination and scan taps are ignored for one second afterward to suppress queued repeat taps. Long labels are shortened to fit. The original screen precision setting is restored at exit, along with the resolution and colors. Set `touchInterface = false` in config.lua to keep the keyboard menu or use lower-tier hardware.
+
 ## Installation
 
 Back up any existing OpenOS installation and config.lua. Extract TeleposerControl-local.tar into /home, or copy main.lua, config.lua, version.lua, src/ and lib/ there. Edit config.lua: set the three sides for your physical layout. Start from /home with `main`. No Pastebin installer is required for this copy. The original README's installer downloads upstream code instead of this copy.
@@ -22,7 +30,7 @@ Bind focuses to destinations and to your blood network, give them distinct anvil
 
 ## Validation
 
-Run `lua tests/run.lua` from this directory with Lua 5.2 or newer. Regression checks cover sparse slots, item filtering, successful transfers, invalid input, stale selections, occupied teleposers, insertion/extraction failures, pulse exceptions, percent signs in logs, and pagination after rescanning.
+Run `lua tests/run.lua` from this directory with Lua 5.2 or newer. Regression checks cover sparse slots, item filtering, successful transfers, invalid input, stale selections, occupied teleposers, insertion/extraction failures, pulse exceptions, percent signs in logs, and pagination after rescanning. Touchscreen checks also exercise all 24 grid positions, page boundaries, partial/empty pages, hit testing, busy/cooldown handling, Unicode label clipping, error display, keyboard controls, and screen precision restoration.
 
 Before regular use in GTNH 2.9.3, test a short-distance destination with sufficient LP. Confirm one activation and a returned focus. Then test two destinations, Q during activation, and a blocked inventory. "Pulse sent" confirms the control sequence, not successful teleportation: this setup has no LP or destination-arrival feedback. Server power loss and component disconnection can prevent cleanup.
 
