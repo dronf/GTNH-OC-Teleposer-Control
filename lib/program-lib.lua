@@ -136,6 +136,10 @@ function program:new(logger, enableAutoUpdate, version, repository, archiveName)
     self.keyHandlers[keyCode] = nil
   end
 
+  function obj:registerShutdown(callback)
+    self.shutdown = callback
+  end
+
   ---Program exit
   ---@param exception any
   function obj:exit(exception)
@@ -147,7 +151,12 @@ function program:new(logger, enableAutoUpdate, version, repository, archiveName)
       end
     end
 
-    self.gpu.freeAllBuffers()
+    if self.shutdown then
+      local ok, err = pcall(self.shutdown)
+      if not ok then io.stderr:write(tostring(err) .. "\n") end
+    end
+
+    if self.gpu.freeAllBuffers then self.gpu.freeAllBuffers() end
 
     self.gpu.setResolution(self.defaultWidth, self.defaultHeight)
 

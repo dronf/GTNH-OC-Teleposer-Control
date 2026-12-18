@@ -136,7 +136,7 @@ function logger:new(name, timeZone, handlers)
 
     local timeFormat = format:match("{Time:([^}]+)}")
 
-    result = result:gsub("{Message}", message)
+    result = result:gsub("{Message}", function() return message end)
     result = result:gsub("{LogLevel}", logLevel)
     result = result:gsub("{Time:[^}]+}", self:getTime(timeFormat))
 

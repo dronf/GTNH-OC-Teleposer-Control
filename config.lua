@@ -7,7 +7,7 @@ local fileLoggerHandler = require("lib.logger-handler.file-logger-handler-lib")
 local teleposer = require("src.teleposer")
 
 local config = {
-  enableAutoUpdate = true, -- Enable auto update on start
+  enableAutoUpdate = false, -- Enable auto update on start
 
   logger = loggerLib:newFormConfig({
     name = "Teleposer Control",

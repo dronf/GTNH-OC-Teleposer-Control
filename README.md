@@ -1,3 +1,5 @@
+> Local reliability update: read [LOCAL-UPDATE.md](LOCAL-UPDATE.md) for installation, changes, and validation. The upstream installer below does not install these local fixes.
+
 # GTNH-OC-Teleposer-Control
 
 ## Content

@@ -22,18 +22,21 @@ local logo = {
 }
 
 local function init()
+  config.teleposer:resetOutput()
   config.teleposer:scanTelepositionFocuses()
 end
 
 local function loop()
   local _, height = console:getResolution()
-  local pageSize = height - 5
+  local pageSize = math.max(1, height - 7)
+  local status = ""
   local page = 0
 
   while true do
     console:clear()
 
-    local pageCount = math.floor(#config.teleposer.telepositionFocuses / pageSize) + 1
+    local pageCount = math.max(1, math.ceil(#config.teleposer.telepositionFocuses / pageSize))
+    page = math.min(page, pageCount - 1)
     local elementsOnPage = math.min(pageSize, #config.teleposer.telepositionFocuses - (page * pageSize))
     local first = math.floor((page * pageSize) + 1)
     local last = math.floor(first + elementsOnPage - 1)
@@ -42,7 +45,7 @@ local function loop()
       console:writeLine("["..i.."] "..config.teleposer.telepositionFocuses[i].name)
     end
 
-    console:writeLine("")
+    console:writeLine(status)
     console:writeLine("Enter ["..(#config.teleposer.telepositionFocuses ~= 0 and first or 0).."-"..last.."] teleposition focus index")
     console:writeLine("Enter [p1-p"..pageCount.."] to select page")
     console:writeLine("Enter [s] to scan teleposition focuses")
@@ -52,10 +55,12 @@ local function loop()
     reader.conditions.index = console:createCondition()
     reader.conditions.index.userInputToNumber = true
     reader.conditions.index.condition = function(userInput)
-      return userInput > 0 and userInput <= #config.teleposer.telepositionFocuses and #config.teleposer.telepositionFocuses ~= 0
+      return userInput % 1 == 0 and userInput > 0 and userInput <= #config.teleposer.telepositionFocuses and #config.teleposer.telepositionFocuses ~= 0
     end
     reader.conditions.index.callback = function(userInput)
-      config.teleposer:teleport(assert(tonumber(userInput)))
+      local ok, err = config.teleposer:teleport(userInput)
+      status = ok and "Pulse sent; focus returned" or err
+      if not ok then config.logger:warning(err) end
     end
 
     reader.conditions.page = console:createCondition()
@@ -76,12 +81,15 @@ local function loop()
     end
     reader.conditions.scan.callback = function(userInput)
       config.teleposer:scanTelepositionFocuses()
+      page = 0
+      status = "Storage scanned"
     end
 
     console:read(reader)
   end
 end
 
+program:registerShutdown(function() config.teleposer:resetOutput() end)
 program:registerLogo(logo)
 program:registerInit(init)
 program:registerThread(loop)
