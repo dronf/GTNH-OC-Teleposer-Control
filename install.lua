@@ -30,10 +30,10 @@ local function checksum(bytes)
   return b*65536+a
 end
 -- BEGIN RELEASE
-local revision = "8c4fed26b240398d6d7e341b9330764fa18ebfab"
+local revision = "ceb64a1385d21d47d80e2361bcdfd35f2ece7c29"
 local files = {
   {"main.lua", 6367, 1507810178},
-  {"config.lua", 1486, 3344162778},
+  {"config.lua", 1487, 3102335053},
   {"version.lua", 53, 4274786728},
   {"LICENSE", 1072, 3673839110},
   {"bin/teleposer-update.lua", 431, 2132842224},

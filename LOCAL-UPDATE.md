@@ -6,7 +6,7 @@ This edition targets the [GTNH 2.9.3 mod list](https://github.com/GTNewHorizons/
 
 ## Changes from 1.1.0
 
-- A dedicated installation directory, explicit config migration, retained backups, a pinned installer, offline setup, two launchers and optional shell startup replace the upstream updater. The default storage side for fresh installs is now down. Existing configurations retain their settings.
+- A dedicated installation directory, explicit config migration, retained backups, a pinned installer, offline setup, two launchers and optional shell startup replace the upstream updater. Fresh installs put storage north of the transposer so OC cable can reach it from below. Existing configurations retain their settings.
 - The station checks the inventory type, slot count, focus identity and redstone output. A pending transfer record supports recovery after interruption. A failed reset locks the controller and leaves the focus in place until power can be checked.
 - The event loop waits for transfer cleanup on ordinary quit. It ignores unrelated thread exits. Logging errors are isolated by handler, the log rotates and optional webhook responses are consumed.
 - The 24-button interface now shows the version, chest slot, favorites, categories, duplicate names and missing tag warnings. Idle scans refresh changed destinations. Larger focuses require explicit configuration. Empty or stale cells are inactive. Changed rectangles repaint independently.
@@ -29,7 +29,7 @@ For a manual release, commit the runtime changes first. Run `python tools/packag
 
 ## In-game checks before regular use
 
-1. Start on a dedicated OpenOS disk. Run `teleposer --check`. Confirm the expected teleposer identifier, screen, output and focus count. Try opening the chest from its side with the transposer on top.
+1. Start on a dedicated OpenOS disk. Run `teleposer --check`. Confirm the expected teleposer identifier, screen, output and focus count. Stand on the pad and open the chest diagonally northwest. Check that the cable below the transposer connects to the I/O below the pad.
 2. Use one named basic focus bound to a nearby pad. Check that activation occurs once, output drops and the original slot refills. Confirm the stack tag stays stable across moves. [GTNH defaults](https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/blob/2.9.3/config/OpenComputers.cfg#L618) allow item tags, but servers can change that setting.
 3. Check page boundaries, an empty chest, favorites, color assignments and duplicate labels. Move a focus while idle and verify the screen updates before selecting it.
 4. In a disposable station, test an occupied pad, interrupted transfer and recovery. Check both the output and chest before another attempt. Test reboot and optional startup separately.

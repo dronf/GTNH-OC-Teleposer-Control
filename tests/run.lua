@@ -29,6 +29,7 @@ local function focus(name,tag,kind)
   return {name="AWWayofTime:"..(kind or "telepositionFocus"),size=1,damage=0,label=name or "Home",tag=tag}
 end
 local chest,slot,level,high,mode,moves,history
+local storageSide=1 -- Custom layout until the main program loads the factory config.
 local tp={address="transposer-A"}
 local rs={address="redstone-B"}
 local component={transposer=tp,redstone=rs}
@@ -43,7 +44,7 @@ function tp.getStackInSlot(side,i)
   return slot
 end
 function tp.getAllStacks(side)
-  assert(side==1 or side==0)
+  assert(side==storageSide, "Storage side does not face the chest")
   if mode=="offline" then return nil,"disconnected" end
   local stacks={}
   for i,v in pairs(chest) do stacks[i-1]=v end
@@ -54,13 +55,13 @@ function tp.transferItem(from,to,count,a,b)
   moves=moves+1
   assert(count==1)
   if from~=5 then
-    assert(to==5 and b==1 and not slot)
+    assert(from==storageSide and to==5 and b==1 and not slot)
     if mode=="insert" then return 0 end
     if mode=="race" then chest[a]=focus("Home","B") end
     slot,chest[a]=chest[a],nil
     history[#history+1]=a
   else
-    assert(level==0 and from==5 and a==1 and to~=5 and not chest[b])
+    assert(level==0 and from==5 and a==1 and to==storageSide and not chest[b])
     if mode=="blocked" then return 0 end
     chest[b],slot=slot,nil
   end
@@ -68,7 +69,7 @@ function tp.transferItem(from,to,count,a,b)
 end
 function rs.getOutput() return level end
 function rs.setOutput(side,value)
-  assert(side==1 or side==0)
+  assert(side==1, "Redstone I/O must face up")
   if mode=="reset" and value==0 and level==15 then error("line disconnected") end
   level=value
   if level==15 then
@@ -175,7 +176,7 @@ function component.proxy(address)
 end
 package.loaded.computer={uptime=function()return now end}
 package.loaded.term={clear=function()end}
-package.loaded.sides={east=5,up=1,down=0}
+package.loaded.sides={east=5,up=1,down=0,north=2}
 package.loaded.keyboard={keys={q=16,left=203,right=205,s=31,r=19,enter=28,back=14,numpadenter=156}}
 local function emit(...)
   for _,listener in pairs(listeners) do
@@ -242,6 +243,7 @@ io.write=function()end
 local function tap(x,y) return {"touch","wall",x,y,0} end
 local function key(ch,code) return {"key_down","kbd",ch,code} end
 local function launch(...) return assert(loadfile("main.lua"))(...) end
+storageSide=2 -- The default station has its chest north and cable below.
 level=15
 launch("--check")
 check(level==15 and moves==0,"Diagnostic writes")

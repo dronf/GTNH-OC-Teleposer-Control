@@ -28,19 +28,21 @@ If wget fails, stop and check the connection before running the installer. The a
 
 Use one primary transposer and one primary Redstone I/O on a dedicated OpenComputers network. Connect the computer, screen and both components with OC cable. Leave the teleposer inventory empty. No entity detector is needed.
 
-![Facing north, stack the transposer on the Iron Chest at left and the teleposer on the Redstone I/O at right. Link the transposer, Redstone I/O, computer and screen with OC cable.](docs/station.svg)
+![Floor plan and cutaway. The Iron Chest sits north of the transposer and the teleposer sits east. The cable under the transposer connects to the Redstone I/O under the pad.](docs/station.svg)
 
-Face north and place the Iron Chest on your left and the Redstone I/O on your right. Put the transposer on the chest and the teleposer on the Redstone I/O. Run cable behind the station so the chest stays accessible. The arrows show the configured sides.
+1. **Under the floor**, place the Redstone I/O directly beneath the future pad. Place an OC cable one block west of the I/O. Continue the cable under the floor to the computer and screen.
+2. **At floor level**, place the transposer on top of that cable and the teleposer on top of the I/O. The teleposer touches the east face of the transposer.
+3. Place the **Iron Chest one block north of the transposer**, flush with the floor. Keep the space above it clear. Stand on the pad and look down toward the northwest to open the chest.
 
-A **54-slot Iron Chest** should open under an OC transposer. [Iron Chests checks the bottom face of the block above it](https://github.com/GTNewHorizons/ironchest/blob/6.1.13/src/main/java/cpw/mods/ironchest/BlockIronChest.java#L116). [The OC transposer reports all faces as non-solid](https://github.com/GTNewHorizons/OpenComputers/blob/1.12.72-GTNH/src/main/scala/li/cil/oc/common/block/Transposer.scala#L39). A [vanilla Forge chest uses the same check](https://github.com/MinecraftForge/MinecraftForge/blob/1.7.10/patches/minecraft/net/minecraft/block/BlockChest.java.patch). Keep the other half of a double chest clear. With a solid block overhead instead, place the chest beside the transposer and set the matching side.
+Fresh installs use these settings in `/home/teleposer-control/config.lua`.
 
 ```lua
 teleposerSide = sides.east,
-storageSide = sides.down,
+storageSide = sides.north,
 redstoneSide = sides.up
 ```
 
-Older configs may have `storageSide = sides.up`. Update that field if you move the chest.
+Updates preserve your config. If you move the chest from below the transposer to its north face, quit the controller, change `storageSide` to `sides.north`, then run `teleposer --check`. Verify that storage appears on the north side before restarting. If a transfer is pending, recover the focus with the original wiring first.
 
 ### Clearance at both pads
 

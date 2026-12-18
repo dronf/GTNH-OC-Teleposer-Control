@@ -86,7 +86,8 @@ return function(check)
   check(disk["/home/.shrc"]=="echo hello\n/home/bin/teleposer.lua\n","Startup duplicated")
   launcher("--no-autostart")
   check(disk["/home/.shrc"]=="echo hello\n","Other startup commands changed")
-  local custom=source("config.lua"):gsub("sides.east","sides.west")
+  local custom=source("config.lua"):gsub("sides.north","sides.down")
+  check(custom~=source("config.lua"),"Expected north default for fresh installs")
   disk[app.."/config.lua"]=custom
   disk[app.."/main.lua"]="previous"
   update()
