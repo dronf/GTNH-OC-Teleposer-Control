@@ -33,7 +33,7 @@ local config = {
 
   teleposer = teleposer:newFormConfig({
     teleposerSide = sides.east, -- Side of the transposer facing the teleposer
-    storageSide = sides.down, -- Side of the transposer facing the storage chest
+    storageSide = sides.north, -- Side of the transposer facing the storage chest
     redstoneSide = sides.up -- Side of the Redstone I/O facing the teleposer
   })
 }
