@@ -10,7 +10,8 @@ Changes:
 - Reset output on startup and normal program exit, including Q during a pulse. A Q exit can leave the focus in the teleposer; remove it manually before continuing.
 - Fix fractional input, page counts, and rescan pagination.
 - Fix log messages containing percent signs.
-- Disable upstream auto-update in both configuration templates to preserve these local fixes.
+- Disable upstream auto-update in both configuration templates to preserve these fixes.
+- Add a wget installer with staged downloads, Lua syntax validation, config preservation, and rollback on installation errors.
 
 ## Touchscreen interface
 
@@ -22,7 +23,7 @@ During a transfer all buttons are disabled; destination and scan taps are ignore
 
 ## Installation
 
-Back up any existing OpenOS installation and config.lua. Extract TeleposerControl-local.tar into /home, or copy main.lua, config.lua, version.lua, src/ and lib/ there. Edit config.lua: set the three sides for your physical layout. Start from /home with `main`. No Pastebin installer is required for this copy. The original Pastebin installer downloads upstream code instead of this fork.
+Use the [wget installation instructions in README.md](README.md#installation). The installer downloads this fork's main branch into /home, validates downloaded Lua files without executing them, and preserves an existing config.lua. Stop the controller before updating. Set the three component sides in config.lua and keep enableAutoUpdate disabled before starting with `main` from /home. Manual ZIP installation is also documented in the README.
 
 The program uses the primary transposer and redstone components. Use a dedicated computer/network with one of each. The chest and teleposer must connect to different transposer sides. Redstone side belongs to the Redstone I/O, independently of those sides.
 

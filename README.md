@@ -35,12 +35,29 @@ Original author's physical setup examples (not screenshots of the new interface)
 
 ## Installation
 
-1. Install OpenOS and back up any existing program and `config.lua`.
-2. Download the [source ZIP for main](https://github.com/dronf/GTNH-OC-Teleposer-Control/archive/refs/heads/main.zip). Copy `main.lua`, `config.lua`, `version.lua`, `src/`, and `lib/` from the extracted repository into `/home` on the OpenComputers disk, preserving subdirectories. Alternatively, extract the `TeleposerControl-local.tar` supplied in this chat into `/home`; that tar is a chat deliverable, not a published GitHub release asset.
-3. Edit `/home/config.lua` for your physical sides. Keep auto-update disabled.
-4. From `/home`, run `main`.
+Install OpenOS and connect an Internet Card. Stop any running Teleposer Control program before installing or updating. From the OpenOS shell, run:
 
-Do not use the original Pastebin installer for this version: it installs upstream code. When upgrading an existing installation, copy both `src/` and `lib/` along with the top-level Lua files. Preserve your hardware and logger settings and add the touch setting below if desired.
+```sh
+cd /home
+wget -f https://raw.githubusercontent.com/dronf/GTNH-OC-Teleposer-Control/main/install.lua install-teleposer.lua
+install-teleposer
+```
+
+The installer downloads all runtime files, including the touchscreen modules, directly from this fork's `main` branch. It downloads and checks the files before replacing the installation. Existing `config.lua` is preserved; other program files are updated. If replacing a file fails, the installer attempts to restore the previous files. If restoration fails, it reports where the remaining backups are stored.
+
+For a new installation, edit `/home/config.lua` and set the three component sides. For an existing configuration, ensure `enableAutoUpdate = false` before starting. Touch mode defaults on when the setting is absent; set `touchInterface = false` to keep the text menu.
+
+Start the controller from `/home`:
+
+```sh
+main
+```
+
+To update later, stop the controller and rerun the download and installer commands above. The installer does not configure automatic startup or launch the controller for you.
+
+### Manual installation
+
+Download the [source ZIP for main](https://github.com/dronf/GTNH-OC-Teleposer-Control/archive/refs/heads/main.zip). Back up any existing installation. Copy `main.lua`, `config.lua`, `version.lua`, `src/`, and `lib/` from the extracted repository into `/home`, preserving subdirectories. Preserve your existing `config.lua` when upgrading. Edit the configuration and run `main` from `/home`.
 
 ## Configuration
 
@@ -83,6 +100,6 @@ From the repository root, run the automated checks with Lua 5.2 or newer:
 lua tests/run.lua
 ```
 
-The suite has **101 assertions**, including transfer failures, pulse cleanup, text-menu regressions, all 24 grid positions, pagination, touch hit testing, repeat-tap suppression, error display, Unicode clipping, and startup/cleanup wiring. GPU writes in the touchscreen checks are also checked for bounds. These tests use mocked OpenComputers hardware; they do not establish in-game compatibility.
+The suite has **174 assertions**, including transfer failures, pulse cleanup, text-menu regressions, all 24 grid positions, pagination, touch hit testing, repeat-tap suppression, error display, Unicode clipping, and startup/cleanup wiring. Installer tests cover fresh installs, config preservation, download and syntax failures, empty responses, installation rollback, and backup retention when restoration fails. GPU writes in the touchscreen checks are also checked for bounds. These tests use mocked OpenComputers hardware; they do not establish in-game compatibility.
 
 See [change notes and additional validation details](LOCAL-UPDATE.md). Original project: [Navatusein/GTNH-OC-Teleposer-Control](https://github.com/Navatusein/GTNH-OC-Teleposer-Control). License: [MIT](LICENSE).
