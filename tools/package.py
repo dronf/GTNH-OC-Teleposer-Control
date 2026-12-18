@@ -36,7 +36,7 @@ elif updated != source:
 if opts.out:
     opts.out.mkdir(parents=True, exist_ok=True)
     tar = opts.out / "TeleposerControl-local.tar"
-    entries = paths + ["install.lua", "README.md", "LOCAL-UPDATE.md", "docs/station.svg",
+    entries = paths + ["install.lua", "README.md", "LOCAL-UPDATE.md", "docs/station-north-underfloor.svg",
                        "docs/clearance.svg", "docs/touch-interface.png"]
     with tarfile.open(tar, "w", format=tarfile.USTAR_FORMAT) as archive:
         for path in entries:

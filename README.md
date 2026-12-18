@@ -26,9 +26,11 @@ If wget fails, stop and check the connection before running the installer. The a
 
 ## Wiring
 
+[Open the north-chest floor plan and underfloor wiring diagram at full size](docs/station-north-underfloor.svg)
+
 Use one primary transposer and one primary Redstone I/O on a dedicated OpenComputers network. Connect the computer, screen and both components with OC cable. Leave the teleposer inventory empty. No entity detector is needed.
 
-![Floor plan and cutaway. The Iron Chest sits north of the transposer and the teleposer sits east. The cable under the transposer connects to the Redstone I/O under the pad.](docs/station.svg)
+![Floor plan and cutaway. The Iron Chest sits north of the transposer and the teleposer sits east. The cable under the transposer connects to the Redstone I/O under the pad.](docs/station-north-underfloor.svg)
 
 1. **Under the floor**, place the Redstone I/O directly beneath the future pad. Place an OC cable one block west of the I/O. Continue the cable under the floor to the computer and screen.
 2. **At floor level**, place the transposer on top of that cable and the teleposer on top of the I/O. The teleposer touches the east face of the transposer.
