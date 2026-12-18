@@ -1,6 +1,6 @@
 # Fork changes and validation
 
-Version 1.1.0 on dronf/GTNH-OC-Teleposer-Control, branch `fix/teleposer-reliability`, based on upstream commit `3fcbebf`. Target: GTNH 2.9.3. It has not been tested in Minecraft. See [README.md](README.md) for the current interface preview and installation instructions.
+Version 1.1.0 on dronf/GTNH-OC-Teleposer-Control, branch `main`, based on upstream commit `3fcbebf`. Target: GTNH 2.9.3. It has not been tested in Minecraft. See [README.md](README.md) for the current interface preview and installation instructions.
 
 Changes:
 - Only list Blood Magic teleposition focuses; preserve sparse chest slots and sort by slot.

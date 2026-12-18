@@ -2,7 +2,7 @@
 
 A Blood Magic teleposer controller with **24 touchscreen destinations per page**, designed for a **3x3 Tier 3 screen wall and Tier 3 GPU**. Select a destination and the controller inserts its focus, pulses redstone, and returns the focus to storage.
 
-This fork's current version is **1.1.0** on [`fix/teleposer-reliability`](https://github.com/dronf/GTNH-OC-Teleposer-Control/tree/fix/teleposer-reliability). The fork's `main` branch still contains the original upstream version. Target: GTNH **2.9.3**; in-game compatibility remains unverified. Lua 5.2 regression checks pass.
+This fork's current version is **1.1.0** on [`main`](https://github.com/dronf/GTNH-OC-Teleposer-Control/tree/main). Target: GTNH **2.9.3**; in-game compatibility remains unverified. Lua 5.2 regression checks pass.
 
 ## Interface
 
@@ -36,7 +36,7 @@ Original author's physical setup examples (not screenshots of the new interface)
 ## Installation
 
 1. Install OpenOS and back up any existing program and `config.lua`.
-2. Download the [source ZIP for the touchscreen branch](https://github.com/dronf/GTNH-OC-Teleposer-Control/archive/refs/heads/fix/teleposer-reliability.zip). Copy `main.lua`, `config.lua`, `version.lua`, `src/`, and `lib/` from the extracted repository into `/home` on the OpenComputers disk, preserving subdirectories. Alternatively, extract the `TeleposerControl-local.tar` supplied in this chat into `/home`; that tar is a chat deliverable, not a published GitHub release asset.
+2. Download the [source ZIP for main](https://github.com/dronf/GTNH-OC-Teleposer-Control/archive/refs/heads/main.zip). Copy `main.lua`, `config.lua`, `version.lua`, `src/`, and `lib/` from the extracted repository into `/home` on the OpenComputers disk, preserving subdirectories. Alternatively, extract the `TeleposerControl-local.tar` supplied in this chat into `/home`; that tar is a chat deliverable, not a published GitHub release asset.
 3. Edit `/home/config.lua` for your physical sides. Keep auto-update disabled.
 4. From `/home`, run `main`.
 
@@ -63,7 +63,7 @@ teleposer = teleposer:newFormConfig({
 })
 ```
 
-The supplied `config-descriptor.yml` generates the fork's defaults. Configure the three sides in your actual `config.lua` before starting. The original web configurator's upstream link does not describe this branch.
+The supplied `config-descriptor.yml` generates the fork's defaults. Configure the three sides in your actual `config.lua` before starting. The original web configurator's upstream link does not describe this fork.
 
 ## Adding destinations
 

@@ -6,7 +6,7 @@ descriptor:
   repositoryLink: https://github.com/dronf/GTNH-OC-Teleposer-Control
   versions:
     - name: 2.9.3 (unverified)
-      url: "https://raw.githubusercontent.com/dronf/GTNH-OC-Teleposer-Control/refs/heads/fix/teleposer-reliability/config-descriptor.yml"
+      url: "https://raw.githubusercontent.com/dronf/GTNH-OC-Teleposer-Control/refs/heads/main/config-descriptor.yml"
   fieldGroups:
     - key: logger
       name: Logger
