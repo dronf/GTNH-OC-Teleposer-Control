@@ -36,14 +36,18 @@ elif updated != source:
 if opts.out:
     opts.out.mkdir(parents=True, exist_ok=True)
     tar = opts.out / "TeleposerControl-local.tar"
+    entries = paths + ["install.lua", "README.md", "LOCAL-UPDATE.md", "docs/station.svg",
+                       "docs/clearance.svg", "docs/touch-interface.png"]
     with tarfile.open(tar, "w", format=tarfile.USTAR_FORMAT) as archive:
-        for path in paths + ["install.lua", "README.md"]:
-            data = Path(path).read_bytes().replace(b"\r\n", b"\n")
+        for path in entries:
+            data = Path(path).read_bytes()
+            if not path.endswith(".png"):
+                data = data.replace(b"\r\n", b"\n")
             entry = tarfile.TarInfo(path)
             entry.size = len(data)
             archive.addfile(entry, io.BytesIO(data))
     with tarfile.open(tar) as archive:
-        assert set(archive.getnames()) == set(paths + ["install.lua", "README.md"])
+        assert set(archive.getnames()) == set(entries)
     with zipfile.ZipFile(opts.out / "GTNH-OC-Teleposer-Control-local.zip", "w", zipfile.ZIP_DEFLATED) as archive:
         for path in git("ls-files").decode().splitlines():
             archive.writestr("GTNH-OC-Teleposer-Control/" + path, git("show", "HEAD:" + path))

@@ -28,21 +28,9 @@ If wget fails, stop and check the connection before running the installer. The a
 
 Use one primary transposer and one primary Redstone I/O on a dedicated OpenComputers network. Connect the computer, screen and both components with OC cable. Leave the teleposer inventory empty. No entity detector is needed.
 
-This side view matches the defaults for new installations. The chest is directly **below the transposer**. The pad is east of the transposer. The Redstone I/O is directly below the pad, powering upward. Connect cables to the exposed backs or sides. Leave the chest front accessible.
+![Facing north, stack the transposer on the Iron Chest at left and the teleposer on the Redstone I/O at right. Link the transposer, Redstone I/O, computer and screen with OC cable.](docs/station.svg)
 
-```text
-Looking north                                  East -->
-
-                                      [ Player on pad ]
-                                               |
- [ Transposer ] --- teleposerSide = east ---> [ Teleposer ]
-        |                                      ^
-        | storageSide = down                   | redstoneSide = up
-        v                                      |
- [ Iron Chest ]                         [ Redstone I/O ]
-
- OC cable connects the transposer, Redstone I/O, computer and screen.
-```
+Face north and place the Iron Chest on your left and the Redstone I/O on your right. Put the transposer on the chest and the teleposer on the Redstone I/O. Run cable behind the station so the chest stays accessible. The arrows show the configured sides.
 
 A **54-slot Iron Chest** should open under an OC transposer. [Iron Chests checks the bottom face of the block above it](https://github.com/GTNewHorizons/ironchest/blob/6.1.13/src/main/java/cpw/mods/ironchest/BlockIronChest.java#L116). [The OC transposer reports all faces as non-solid](https://github.com/GTNewHorizons/OpenComputers/blob/1.12.72-GTNH/src/main/scala/li/cil/oc/common/block/Transposer.scala#L39). A [vanilla Forge chest uses the same check](https://github.com/MinecraftForge/MinecraftForge/blob/1.7.10/patches/minecraft/net/minecraft/block/BlockChest.java.patch). Keep the other half of a double chest clear. With a solid block overhead instead, place the chest beside the transposer and set the matching side.
 
@@ -55,6 +43,8 @@ redstoneSide = sides.up
 Older configs may have `storageSide = sides.up`. Update that field if you move the chest.
 
 ### Clearance at both pads
+
+![Basic, enhanced, reinforced and demonic focuses affect cubes of 1, 3, 5 and 7 blocks per side, centered above each pad.](docs/clearance.svg)
 
 [Blood Magic moves blocks and entities above both pads](https://github.com/GTNewHorizons/BloodMagic/blob/1.9.21/src/main/java/WayofTime/alchemicalWizardry/common/tileEntity/TETeleposer.java#L135). Keep the computer, screen, chest and cables outside the affected volume. Its bottom layer starts one block above the teleposer.
 
