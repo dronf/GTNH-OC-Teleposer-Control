@@ -1,6 +1,6 @@
-# Local reliability update
+# Fork changes and validation
 
-This is a local working copy of Navatusein/GTNH-OC-Teleposer-Control, based on commit 3fcbebf. Target requested: GTNH 2.9.3 (entered as "2.93"). It has not been tested in Minecraft.
+Version 1.1.0 on dronf/GTNH-OC-Teleposer-Control, branch `fix/teleposer-reliability`, based on upstream commit `3fcbebf`. Target: GTNH 2.9.3. It has not been tested in Minecraft. See [README.md](README.md) for the current interface preview and installation instructions.
 
 Changes:
 - Only list Blood Magic teleposition focuses; preserve sparse chest slots and sort by slot.
@@ -18,11 +18,11 @@ Touch mode is enabled by default (`touchInterface = true`, also the default for 
 
 Tap a destination once to activate it immediately. Previous/Next are disabled at page boundaries; unused cells cannot activate anything. Scan storage refreshes destinations and returns to page 1. Quit or Q exits. Left/Right arrows change page; S scans storage. No entity detector is needed and there are no player access restrictions.
 
-During a transfer all buttons are disabled; destination and scan taps are ignored for one second afterward to suppress queued repeat taps. Long labels are shortened to fit. The original screen precision setting is restored at exit, along with the resolution and colors. Set `touchInterface = false` in config.lua to keep the keyboard menu or use lower-tier hardware.
+During a transfer all buttons are disabled; destination and scan taps are ignored for one second afterward to suppress queued repeat taps. Long labels are shortened to fit. The original screen precision setting is restored at exit, along with the resolution and colors. Set `touchInterface = false` in config.lua to keep the keyboard menu.
 
 ## Installation
 
-Back up any existing OpenOS installation and config.lua. Extract TeleposerControl-local.tar into /home, or copy main.lua, config.lua, version.lua, src/ and lib/ there. Edit config.lua: set the three sides for your physical layout. Start from /home with `main`. No Pastebin installer is required for this copy. The original README's installer downloads upstream code instead of this copy.
+Back up any existing OpenOS installation and config.lua. Extract TeleposerControl-local.tar into /home, or copy main.lua, config.lua, version.lua, src/ and lib/ there. Edit config.lua: set the three sides for your physical layout. Start from /home with `main`. No Pastebin installer is required for this copy. The original Pastebin installer downloads upstream code instead of this fork.
 
 The program uses the primary transposer and redstone components. Use a dedicated computer/network with one of each. The chest and teleposer must connect to different transposer sides. Redstone side belongs to the Redstone I/O, independently of those sides.
 
