@@ -2,7 +2,7 @@ local component = require("component")
 local unicode = require("unicode")
 local ui = {}
 ui.__index = ui
-ui.pageSize = 32
+ui.pageSize = 36
 
 local function fit(s, width)
   s = tostring(s or ""):gsub("%c", " ")
@@ -94,7 +94,7 @@ function ui:draw(s)
       color=self.colors[f.category] or active
       if not (f.blocked or c.locked or c.stale) then action="teleport" end
     end
-    self:button(3+((cell-1)%4)*24,4+math.floor((cell-1)/4)*5,22,4,label,action,color,i)
+    self:button(3+((cell-1)%4)*24,4+math.floor((cell-1)/4)*4,22,3,label,action,color,i)
   end
   local note = "* Favorite   /   Numbers show chest slots"
   if c.locked then note="LOCKED   /   Inspect the pad, then use Recover"
