@@ -1,6 +1,6 @@
 # GTNH Teleposer Control
 
-Use one Blood Magic teleposer to reach a chest full of destinations. Version **1.2.4** shows 36 one-tap destinations per page on a 3×3 Tier 3 screen wall. It works with a keyboard too. Targeted at GTNH 2.9.3. Tested with Lua 5.2 and simulated hardware. In-game verification is still pending.
+Use one Blood Magic teleposer to reach a chest full of destinations. Version **1.2.4** shows 36 one-tap destinations per page on a 3×3 Tier 3 screen wall. It works with a keyboard too. Targeted at GTNH 2.9.3. Tested with Lua 5.2 and simulated hardware, and used successfully in a live GTNH 2.9.3 world.
 
 [Parts](#parts) · [Build and boot](#build-and-boot-the-computer) · [Install the controller](#installation) · [Wire the station](#wiring) · [Configure](#configuration) · [Recover a focus](#recovery) · [Troubleshoot](#troubleshooting)
 

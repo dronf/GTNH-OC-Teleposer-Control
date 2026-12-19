@@ -10,7 +10,7 @@ Version 1.2.1 compares decoded NBT values rather than the raw compressed bytes. 
 
 [Setup, migration and recovery](README.md) · [Screen preview](docs/touch-interface-124.png)
 
-This edition targets the [GTNH 2.9.3 mod list](https://github.com/GTNewHorizons/DreamAssemblerXXL/blob/master/releases/manifests/2.9.3.json), including OpenComputers 1.12.72-GTNH and Blood Magic 1.9.21. Compatibility was checked against code and mocked components. A live world test is still needed.
+This edition targets the [GTNH 2.9.3 mod list](https://github.com/GTNewHorizons/DreamAssemblerXXL/blob/master/releases/manifests/2.9.3.json), including OpenComputers 1.12.72-GTNH and Blood Magic 1.9.21. Compatibility was checked against code and mocked components, and the controller has been used successfully in a live GTNH 2.9.3 world.
 
 ## Changes from 1.1.0
 
