@@ -1,4 +1,6 @@
-# Teleposer Control 1.2.0
+# Teleposer Control 1.2.1
+
+Version 1.2.1 compares decoded NBT values rather than the raw compressed bytes. OpenComputers may serialize the same focus with its compound fields in a different order between bulk and individual reads. The earlier raw-byte comparison could incorrectly report `Storage changed. Scan again`. Destination changes still prevent a pulse. The bundled DEFLATE implementation is from [TohruMKDM/lua-inflate](https://github.com/TohruMKDM/lua-inflate) and its [MIT license](lib/inflate-LICENSE.txt) is included.
 
 [Setup, migration and recovery](README.md) · [Screen preview](docs/touch-interface.png)
 

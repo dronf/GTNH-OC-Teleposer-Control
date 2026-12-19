@@ -1,6 +1,6 @@
 # GTNH Teleposer Control
 
-Use one Blood Magic teleposer to reach a chest full of destinations. Version **1.2.0** shows 24 one-tap destinations per page on a 3×3 Tier 3 screen wall. It works with a keyboard too. Targeted at GTNH 2.9.3. Tested with Lua 5.2 and simulated hardware. In-game verification is still pending.
+Use one Blood Magic teleposer to reach a chest full of destinations. Version **1.2.1** shows 24 one-tap destinations per page on a 3×3 Tier 3 screen wall. It works with a keyboard too. Targeted at GTNH 2.9.3. Tested with Lua 5.2 and simulated hardware. In-game verification is still pending.
 
 [Parts](#parts) · [Build and boot](#build-and-boot-the-computer) · [Install the controller](#installation) · [Wire the station](#wiring) · [Configure](#configuration) · [Recover a focus](#recovery) · [Troubleshoot](#troubleshooting)
 
@@ -161,6 +161,7 @@ Optional Discord warnings use the webhook in your local config. Leave it empty t
 | `wget` fails | Check that the Internet Card is in the case, the server permits HTTP requests, raw.githubusercontent.com is reachable and the hard disk has free space. |
 | Wrong pad or missing inventory | Run `teleposer --check`. Verify the two transposer sides. The controller expects one slot and the block name `tile.bloodTeleposer`. Record the exact detected name if it differs. |
 | No destinations | Check that the storage side points to the chest, that item inspection is enabled, and that each focus occupies a single slot. Press S. |
+| No pulse / Storage changed after scanning | Stop the controller and run `teleposer-update`. Version 1.2.1 compares the decoded focus data, accounting for differences in the way OpenComputers serializes NBT. Restart and scan again. |
 | Missing NBT | The server may hide item tags. Use unique names. Same-name replacements cannot be distinguished reliably without tags. Automatic recovery of an occupied pad requires tag data. |
 | Pulse sent but no arrival | Check target coordinates, binding, available LP, destination availability, player position and whether the teleposer is already receiving power. |
 | No touch input | Check the bound screen and Tier 3 GPU. Try a left click inside the screen GUI or activate the wall directly without a keyboard. Switch to text mode if needed. |

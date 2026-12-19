@@ -30,18 +30,21 @@ local function checksum(bytes)
   return b*65536+a
 end
 -- BEGIN RELEASE
-local revision = "ceb64a1385d21d47d80e2361bcdfd35f2ece7c29"
+local revision = "b87ef21135557a59a0b52d51c8b752f6449f8cd2"
 local files = {
-  {"main.lua", 6367, 1507810178},
+  {"main.lua", 6391, 1974035300},
   {"config.lua", 1487, 3102335053},
-  {"version.lua", 53, 4274786728},
+  {"version.lua", 53, 4276294057},
   {"LICENSE", 1072, 3673839110},
   {"bin/teleposer-update.lua", 431, 2132842224},
   {"bin/teleposer.lua", 1775, 4066529950},
+  {"lib/inflate-LICENSE.txt", 1075, 883644676},
+  {"lib/inflate.lua", 15090, 3869272787},
   {"lib/logger-handler/discord-logger-handler-lib.lua", 861, 409677128},
   {"lib/logger-handler/file-logger-handler-lib.lua", 725, 3641570605},
   {"lib/logger-lib.lua", 1314, 414304785},
-  {"src/teleposer.lua", 11521, 2253858143},
+  {"src/nbt.lua", 3367, 530451203},
+  {"src/teleposer.lua", 11753, 1699574300},
   {"src/touch-ui.lua", 4410, 1667466807},
 }
 -- END RELEASE

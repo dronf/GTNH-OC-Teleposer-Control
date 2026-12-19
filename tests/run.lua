@@ -29,6 +29,7 @@ local function focus(name,tag,kind)
   return {name="AWWayofTime:"..(kind or "telepositionFocus"),size=1,damage=0,label=name or "Home",tag=tag}
 end
 local chest,slot,level,high,mode,moves,history
+local movedTag
 local storageSide=1 -- Custom layout until the main program loads the factory config.
 local tp={address="transposer-A"}
 local rs={address="redstone-B"}
@@ -59,10 +60,11 @@ function tp.transferItem(from,to,count,a,b)
     if mode=="insert" then return 0 end
     if mode=="race" then chest[a]=focus("Home","B") end
     slot,chest[a]=chest[a],nil
+    if mode=="tagcopy" or mode=="blockedcopy" then slot.tag=movedTag end
     history[#history+1]=a
   else
     assert(level==0 and from==5 and a==1 and to==storageSide and not chest[b])
-    if mode=="blocked" then return 0 end
+    if mode=="blocked" or mode=="blockedcopy" then return 0 end
     chest[b],slot=slot,nil
   end
   return 1
@@ -87,6 +89,15 @@ local function new(options)
   assert(c:start())
   return c
 end
+local fixture = dofile("tests/nbt-fixtures.lua")
+local nbt = require("src.nbt")
+check(nbt.canonical(fixture.a) == nbt.canonical(fixture.b), "Equivalent NBT failed")
+check(nbt.canonical(fixture.a) == nbt.canonical(fixture.stored), "Stored DEFLATE block failed")
+check(nbt.canonical(fixture.a) ~= nbt.canonical(fixture.c), "Changed destination matched")
+local badCRC=fixture.a:sub(1,-9)..string.char((fixture.a:byte(-8)+1)%256)..fixture.a:sub(-7)
+check(not pcall(nbt.canonical,badCRC), "Incorrect gzip checksum accepted")
+check(not pcall(nbt.canonical, fixture.a:sub(1,20)), "Truncated NBT accepted")
+check(not pcall(nbt.canonical, "not gzip"), "Invalid NBT accepted")
 os.sleep=function() if mode=="sleep" then error("interrupted") end end
 reset()
 chest[5]={name="minecraft:stone",size=1}
@@ -96,6 +107,36 @@ for _,i in ipairs({-1,0,1.5,3,"1"}) do
   check(not c:teleport(i) and moves==0,"Invalid index")
 end
 check(c:teleport(2) and history[1]==27 and chest[27].tag=="F" and high==1 and level==0,"Round trip")
+-- A bulk scan uses an ItemStack copy. NBT compound ordering can differ from
+-- a direct read even when both represent the same destination.
+reset()
+chest[1].tag=fixture.a
+local originalBulk=tp.getAllStacks
+function tp.getAllStacks(side)
+  local stacks=originalBulk(side).getAll()
+  if stacks[0] then
+    local copy={}
+    for k,v in pairs(stacks[0]) do copy[k]=v end
+    copy.tag=fixture.b
+    stacks[0]=copy
+  end
+  return {getAll=function() return stacks end}
+end
+c=new()
+local scanOK, changed = c:scanTelepositionFocuses()
+check(scanOK and not changed, "Equivalent bulk tags marked changed")
+check(c:teleport(1) and high==1 and chest[1].tag==fixture.a, "Equivalent tags blocked transfer")
+reset();chest[1].tag=fixture.a;c=new();mode="tagcopy";movedTag=fixture.b
+check(c:teleport(1) and high==1 and chest[1].tag==fixture.b, "Equivalent copied tag blocked return")
+reset();chest[1].tag=fixture.a;c=new();mode="blockedcopy";movedTag=fixture.b
+check(not c:teleport(1) and c.locked and slot.tag==fixture.b, "Recovery setup failed")
+mode=""
+local recovered=require("src.teleposer"):new(5,1,1)
+check(not recovered:start() and recovered:recover() and chest[1].tag==fixture.b,
+  "Equivalent copied tag blocked recovery after restart")
+reset();chest[1].tag=fixture.a;c=new();chest[1].tag=fixture.c
+check(not c:teleport(1) and high==0 and moves==0, "Different destination was allowed")
+tp.getAllStacks=originalBulk
 for _,kind in ipairs({"wrong","large","occupied","insert","stale","retag","race","removed"}) do
   reset(); c=new();mode=kind
   if kind=="occupied" then slot=focus("Other","Z") end

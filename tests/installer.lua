@@ -79,7 +79,9 @@ return function(check)
   end
   reset()
   assert(install())
-  check(requests==11 and disk[app.."/src/touch-ui.lua"]==source("src/touch-ui.lua"),"Incomplete install")
+  check(requests==14 and disk[app.."/src/touch-ui.lua"]==source("src/touch-ui.lua")
+    and disk[app.."/src/nbt.lua"]==source("src/nbt.lua")
+    and disk[app.."/lib/inflate.lua"]==source("lib/inflate.lua"),"Incomplete install")
   check(disk["/home/main.lua"]=="foreign" and disk["/home/LICENSE"]=="user license"
     and disk["/home/config.lua"]=="return {unrelated=true}","Foreign files changed")
   launcher("--autostart");launcher("--autostart")
