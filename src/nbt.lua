@@ -23,7 +23,8 @@ function M.canonical(gzip)
     p = p + n
     assert(p <= #gzip-7, "truncated gzip header")
   end
-  if bit32.band(flags,4) ~= 0 then
+  local function flag(n) return math.floor(flags/n)%2 == 1 end
+  if flag(4) then
     local a,b = gzip:byte(p,p+1)
     assert(b, "truncated gzip extra header")
     skip(2+a+b*256)
@@ -33,9 +34,9 @@ function M.canonical(gzip)
     assert(e and e < #gzip-7, "truncated gzip string")
     p = e + 1
   end
-  if bit32.band(flags,8) ~= 0 then skipString() end
-  if bit32.band(flags,16) ~= 0 then skipString() end
-  if bit32.band(flags,2) ~= 0 then skip(2) end
+  if flag(8) then skipString() end
+  if flag(16) then skipString() end
+  if flag(2) then skip(2) end
   -- A gzip stream contains raw DEFLATE beginning at this one-based offset.
   local data = inflate.newRaw(gzip, MAX_NBT):inflate(p, u32le(gzip,#gzip-7))
   assert(#data == expected, "gzip length mismatch")

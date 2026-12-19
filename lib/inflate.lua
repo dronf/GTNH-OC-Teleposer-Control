@@ -12,7 +12,16 @@
 ---@diagnostic disable-next-line: undefined-global
 local bitOp = bit32 or bit
 if not bitOp then
-    error('This library requires bit operations to work property.')
+    -- Lua 5.3 may omit bit32. Keep this in a string for Lua 5.2 parsers.
+    local factory = load([[return {
+        band = function(a,b) return (a & b) & 0xffffffff end,
+        bxor = function(a,b) return (a ~ b) & 0xffffffff end,
+        bnot = function(a) return (~a) & 0xffffffff end,
+        rshift = function(a,b) return (a & 0xffffffff) >> b end,
+        lshift = function(a,b) return (a << b) & 0xffffffff end
+    }]])
+    assert(factory, 'This library requires bit operations')
+    bitOp = factory()
 end
 
 local rshift, lshift, band, bxor, bnot = bitOp.rshift, bitOp.lshift, bitOp.band, bitOp.bxor, bitOp.bnot
