@@ -2,7 +2,7 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from lupa.lua52 import LuaRuntime
-out = Path('docs/touch-interface.png')
+out = Path('docs/touch-interface-32.png')
 lua=LuaRuntime()
 im=Image.new('RGB',(1000,1000),'#101820');d=ImageDraw.Draw(im)
 for face in ('consola.ttf', 'DejaVuSansMono.ttf', 'LiberationMono-Regular.ttf'):
@@ -27,7 +27,7 @@ package.preload.component=function() return {proxy=function()return {isPrecise=f
 package.preload.event=function() return {} end
 package.preload.computer=function() return {} end
 package.preload.unicode=function() return {wlen=string.len,len=string.len,sub=string.sub} end
-local names={'Main Base','Factory','Blood Altar','Storage','Processing','Power Plant','Oil Field','Quarry','Tree Farm','Crop Farm','Spaceport','Moon Base','Mars Base','Asteroid Mine','Nether Hub','End Portal','Village','Trading Hall','Thaumcraft','Botania','Mob Farm','Reactor','Workshop','Home'}
+local names={'Main Base','Factory','Blood Altar','Storage','Processing','Power Plant','Oil Field','Quarry','Tree Farm','Crop Farm','Spaceport','Moon Base','Mars Base','Asteroid Mine','Nether Hub','End Portal','Village','Trading Hall','Thaumcraft','Botania','Mob Farm','Reactor','Workshop','Home','Titan','Venus','Oberon','Europa','Io','Haumea','Miranda','Enceladus'}
 local controller={telepositionFocuses={},hidden=0,blocked=0,duplicate=0}
 local config={colors={Industry=0x276750, Space=0x554582, Outpost=0x854E2A}}
 local categories={[2]='Industry',[4]='Industry',[5]='Industry',[6]='Industry',
@@ -36,7 +36,7 @@ local categories={[2]='Industry',[4]='Industry',[5]='Industry',[6]='Industry',
 for i=1,54 do controller.telepositionFocuses[i]={name=names[i] or ('Destination '..i),area=1,slot=i,favorite=i<=3,category=categories[i]} end
 local view=require('src.touch-ui'):new(controller,config,dofile('version.lua').programVersion)
 view:init()
-view:draw({page=1,pages=3,status='Touch a destination to teleport'})
+view:draw({page=1,pages=2,status='Touch a destination to teleport'})
 ''')
 im.save(out)
 print(out)

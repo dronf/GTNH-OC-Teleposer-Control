@@ -1,8 +1,10 @@
-# Teleposer Control 1.2.1
+# Teleposer Control 1.2.2
+
+Version 1.2.2 displays 32 destinations per touchscreen page in four columns and eight rows. A full 54-slot chest fits on two pages. Text-mode pagination remains based on screen height.
 
 Version 1.2.1 compares decoded NBT values rather than the raw compressed bytes. OpenComputers may serialize the same focus with its compound fields in a different order between bulk and individual reads. The earlier raw-byte comparison could incorrectly report `Storage changed. Scan again`. Destination changes still prevent a pulse. The bundled DEFLATE implementation is from [TohruMKDM/lua-inflate](https://github.com/TohruMKDM/lua-inflate) and its [MIT license](lib/inflate-LICENSE.txt) is included.
 
-[Setup, migration and recovery](README.md) · [Screen preview](docs/touch-interface.png)
+[Setup, migration and recovery](README.md) · [Screen preview](docs/touch-interface-32.png)
 
 This edition targets the [GTNH 2.9.3 mod list](https://github.com/GTNewHorizons/DreamAssemblerXXL/blob/master/releases/manifests/2.9.3.json), including OpenComputers 1.12.72-GTNH and Blood Magic 1.9.21. Compatibility was checked against code and mocked components. A live world test is still needed.
 
@@ -11,7 +13,7 @@ This edition targets the [GTNH 2.9.3 mod list](https://github.com/GTNewHorizons/
 - A dedicated installation directory, explicit config migration, retained backups, a pinned installer, offline setup, two launchers and optional shell startup replace the upstream updater. Fresh installs put storage north of the transposer so OC cable can reach it from below. Existing configurations retain their settings.
 - The station checks the inventory type, slot count, focus identity and redstone output. A pending transfer record supports recovery after interruption. A failed reset locks the controller and leaves the focus in place until power can be checked.
 - The event loop waits for transfer cleanup on ordinary quit. It ignores unrelated thread exits. Logging errors are isolated by handler, the log rotates and optional webhook responses are consumed.
-- The 24-button interface now shows the version, chest slot, favorites, categories, duplicate names and missing tag warnings. Idle scans refresh changed destinations. Larger focuses require explicit configuration. Empty or stale cells are inactive. Changed rectangles repaint independently.
+- The touchscreen shows the version, chest slot, favorites, categories, duplicate names and missing tag warnings. Idle scans refresh changed destinations. Larger focuses require explicit configuration. Empty or stale cells are inactive. Changed rectangles repaint independently.
 - The keyboard menu supports direct selection, page navigation, refresh, recovery and quit. The old terminal libraries and historical screenshots have been removed.
 
 ## Local validation

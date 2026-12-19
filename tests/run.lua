@@ -249,31 +249,36 @@ c=new()
 local view=require("src.touch-ui"):new(c,{},"1.2.0")
 view:init()
 check(w==100 and h==50 and not precise,"Display init")
-local state={page=1,pages=3,status="Ready",detail=""}
+local state={page=1,pages=2,status="Ready",detail=""}
 view:draw(state)
-for i=1,24 do
-  local x,y=3+((i-1)%4)*24,5+math.floor((i-1)/4)*6
-  local action,index=view:hit("wall",x+21,y+4,0)
+check(view.pageSize==32,"Touch page size")
+for i=1,32 do
+  local x,y=3+((i-1)%4)*24,4+math.floor((i-1)/4)*5
+  local action,index=view:hit("wall",x+21,y+3,0)
   check(action=="teleport" and index==i,"Hit area "..i)
 end
-check(not view:hit("other",3,5,0) and not view:hit("wall",3,5,1) and not view:hit("wall",25,5,0),"Invalid hit")
-check(not view:hit("wall",3,46,0),"First page previous")
+check(not view:hit("other",3,4,0) and not view:hit("wall",3,4,1) and not view:hit("wall",25,4,0),"Invalid hit")
+check(not view:hit("wall",3,47,0),"First page previous")
 local initial=#screen;view:draw(state);check(#screen==initial,"Idle repaint")
-state.page=3;view:draw(state)
-check(not view:hit("wall",75,46,0) and not view:hit("wall",51,11,0),"Last page blanks")
+state.page=2;view:draw(state)
+local firstAction,firstIndex=view:hit("wall",3,4,0)
+local lastAction,lastIndex=view:hit("wall",27,29,0)
+check(firstAction=="teleport" and firstIndex==33 and lastAction=="teleport" and lastIndex==54,
+  "Second page must map to destinations 33 through 54")
+check(not view:hit("wall",75,47,0) and not view:hit("wall",51,29,0),"Last page blanks")
 view:close()
 gpu.setResolution(160,50)
-for _,count in ipairs({0,1,24,25,48,54}) do
+for _,count in ipairs({0,1,31,32,33,54,64,65}) do
   reset();chest={}
   for i=1,count do chest[i]=focus("D"..i,tostring(i)) end
   c=new()
-  local pages=math.max(1,math.ceil(count/24))
+  local pages=math.max(1,math.ceil(count/32))
   local v=require("src.touch-ui"):new(c,{},"1.2.0")
   v:init()
   v:draw({page=pages,pages=pages})
   local enabled=0
   for _,b in ipairs(v.buttons) do if b.action=="teleport" then enabled=enabled+1 end end
-  check(enabled==count-24*(pages-1),"Partial page "..count)
+  check(enabled==count-32*(pages-1),"Partial page "..count)
   v:close()
 end
 gpu.setResolution(160,50)
@@ -288,10 +293,18 @@ storageSide=2 -- The default station has its chest north and cable below.
 level=15
 launch("--check")
 check(level==15 and moves==0,"Diagnostic writes")
-events={{"thread_exit"},tap(75,46),tap(75,46),tap(27,11),tap(27,11),tap(86,1)}
+events={{"thread_exit"},tap(75,47),tap(27,29),tap(27,29),tap(86,1)}
 launch()
-check(high==1 and history[1]==108 and chest[108].tag=="tag54","Double tap/page 3 routing")
+check(high==1 and history[1]==108 and chest[108].tag=="tag54","Double tap/page 2 routing")
 check(precise and w==160 and h==50 and next(listeners)==nil,"Exit cleanup")
+fillChest()
+events={tap(75,39),tap(86,1)}
+launch()
+check(high==1 and history[1]==64,"Last destination on first page")
+fillChest()
+events={tap(75,47),tap(3,4),tap(86,1)}
+launch()
+check(high==1 and history[1]==66,"First destination on second page")
 fillChest();quitting=true
 events={tap(3,5)}
 launch()
@@ -303,12 +316,12 @@ events={function() now=now+6;chest[2]=focus("New","added") end,
 launch()
 check(high==1 and history[1]==2,"Auto refresh and stale hit suppression")
 reset();mode="blocked"
-events={tap(3,5),function()mode="";return emit("touch","wall",51,46,0)end,tap(86,1)}
+events={tap(3,5),function()mode="";return emit("touch","wall",51,47,0)end,tap(86,1)}
 launch()
 check(moves==3 and high==1 and chest[1] and not slot,"Recover touch")
 reset()
-events={function()mode="offline";return emit("touch","wall",27,46,0)end,
-  tap(3,5),function()mode="";return emit("touch","wall",27,46,0)end,
+events={function()mode="offline";return emit("touch","wall",27,47,0)end,
+  tap(3,5),function()mode="";return emit("touch","wall",27,47,0)end,
   function()now=now+2 end,tap(3,5),tap(86,1)}
 launch()
 check(high==1 and chest[1] and not slot,"Failed scan or retry")
