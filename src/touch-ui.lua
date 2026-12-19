@@ -87,10 +87,10 @@ function ui:draw(s)
     local f=list[i]
     local label,color,action="-",active,nil
     if f then
-      local prefix = (f.favorite and "* " or "") .. (f.area>1 and f.area.."x " or "")
-      if f.blocked then prefix="LOCK "..f.area.."x " end
+      local prefix = f.favorite and "* " or ""
+      local area = f.area>1 and (f.area.."x " .. (f.blocked and "LOCK " or "")) or ""
       -- Physical slot remains visible even for duplicate or shortened names.
-      label=fit(prefix..f.slot.."  "..f.name,20)
+      label=fit(prefix..f.slot.."  "..area..f.name,20)
       color=self.colors[f.category] or active
       if not (f.blocked or c.locked or c.stale) then action="teleport" end
     end
