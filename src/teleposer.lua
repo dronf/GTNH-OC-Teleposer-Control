@@ -1,6 +1,7 @@
 local component = require("component")
 local fs = require("filesystem")
 local ser = require("serialization")
+local nbt = require("src.nbt")
 local controller = {}
 controller.__index = controller
 local journal = require("shell").resolve("pending.dat")
@@ -50,9 +51,15 @@ function controller:connect()
   self.rs = primary("redstone")
 end
 
+local function sameTag(a, b)
+  if a == b then return true end
+  if type(a) ~= "string" or type(b) ~= "string" then return false end
+  return nbt.canonical(a) == nbt.canonical(b)
+end
+
 local function matches(f, stack)
   return stack and stack.size == 1 and stack.name == f.itemName and stack.damage == f.damage
-    and stack.label == f.name and stack.tag == f.tag
+    and stack.label == f.name and sameTag(stack.tag, f.tag)
 end
 
 local function readSlot(tp, side, slot)
@@ -104,7 +111,7 @@ local function snapshot(self)
     if f.duplicate then duplicate = duplicate + 1 end
     local old = self.telepositionFocuses[i]
     if not old or old.slot ~= f.slot or old.itemName ~= f.itemName or old.damage ~= f.damage
-      or old.tag ~= f.tag or old.name ~= f.name then changed = true end
+      or not sameTag(old.tag, f.tag) or old.name ~= f.name then changed = true end
   end
   self.hidden, self.duplicate, self.blocked = hidden, duplicate, blocked
   self.telepositionFocuses, self.stale = list, false

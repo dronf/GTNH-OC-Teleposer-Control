@@ -5,7 +5,7 @@ local term = require("term")
 local keyboard = require("keyboard")
 local option = ...
 -- OpenOS keeps loaded modules across invocations. Reload only our own modules.
-for _,name in ipairs({"src.teleposer","src.touch-ui","lib.logger-lib",
+for _,name in ipairs({"src.teleposer","src.touch-ui","src.nbt","lib.inflate","lib.logger-lib",
     "lib.logger-handler.discord-logger-handler-lib","lib.logger-handler.file-logger-handler-lib"}) do
   package.loaded[name] = nil
 end

@@ -1,1 +1,1 @@
-return {programVersion = "1.2.0", configVersion = 2}
+return {programVersion = "1.2.1", configVersion = 2}
