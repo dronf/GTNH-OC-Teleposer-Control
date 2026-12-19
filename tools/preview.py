@@ -2,7 +2,7 @@
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 from lupa.lua52 import LuaRuntime
-out = Path('docs/touch-interface-32.png')
+out = Path('docs/touch-interface-123.png')
 lua=LuaRuntime()
 im=Image.new('RGB',(1000,1000),'#101820');d=ImageDraw.Draw(im)
 for face in ('consola.ttf', 'DejaVuSansMono.ttf', 'LiberationMono-Regular.ttf'):
@@ -33,7 +33,8 @@ local config={colors={Industry=0x276750, Space=0x554582, Outpost=0x854E2A}}
 local categories={[2]='Industry',[4]='Industry',[5]='Industry',[6]='Industry',
   [7]='Outpost',[8]='Outpost',[11]='Space',[12]='Space',[13]='Space',
   [14]='Space',[17]='Outpost',[18]='Outpost',[22]='Industry',[23]='Industry'}
-for i=1,54 do controller.telepositionFocuses[i]={name=names[i] or ('Destination '..i),area=1,slot=i,favorite=i<=3,category=categories[i]} end
+for i=1,54 do controller.telepositionFocuses[i]={name=names[i] or ('Destination '..i),
+  area=(i==25 or i==26) and 3 or 1,slot=i,favorite=i<=3,category=categories[i]} end
 local view=require('src.touch-ui'):new(controller,config,dofile('version.lua').programVersion)
 view:init()
 view:draw({page=1,pages=2,status='Touch a destination to teleport'})

@@ -251,6 +251,26 @@ view:init()
 check(w==100 and h==50 and not precise,"Display init")
 local state={page=1,pages=2,status="Ready",detail=""}
 view:draw(state)
+local firstFocus=c.telepositionFocuses[1]
+local originalName=firstFocus.name
+firstFocus.name="East"
+firstFocus.area=3
+firstFocus.favorite=1
+view:draw(state)
+local function rendered(label)
+  for _,text in ipairs(screen) do if text==label then return true end end
+  return false
+end
+check(rendered("* 2  3x East"),"Area size should follow chest slot")
+firstFocus.blocked=true
+view:draw(state)
+check(rendered("* 2  3x LOCK East"),"Locked area label")
+check(not view:hit("wall",3,4,0),"Locked area button must stay inactive")
+firstFocus.name=originalName
+firstFocus.area=1
+firstFocus.favorite=nil
+firstFocus.blocked=false
+view:draw(state)
 check(view.pageSize==32,"Touch page size")
 for i=1,32 do
   local x,y=3+((i-1)%4)*24,4+math.floor((i-1)/4)*5

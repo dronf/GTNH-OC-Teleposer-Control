@@ -1,10 +1,12 @@
-# Teleposer Control 1.2.2
+# Teleposer Control 1.2.3
+
+Version 1.2.3 displays a larger focus's area size after its chest slot number, for example `25  3x Titan`. When larger focuses are disabled, `LOCK` appears after the size and the button remains inactive.
 
 Version 1.2.2 displays 32 destinations per touchscreen page in four columns and eight rows. A full 54-slot chest fits on two pages. Text-mode pagination remains based on screen height.
 
 Version 1.2.1 compares decoded NBT values rather than the raw compressed bytes. OpenComputers may serialize the same focus with its compound fields in a different order between bulk and individual reads. The earlier raw-byte comparison could incorrectly report `Storage changed. Scan again`. Destination changes still prevent a pulse. The bundled DEFLATE implementation is from [TohruMKDM/lua-inflate](https://github.com/TohruMKDM/lua-inflate) and its [MIT license](lib/inflate-LICENSE.txt) is included.
 
-[Setup, migration and recovery](README.md) · [Screen preview](docs/touch-interface-32.png)
+[Setup, migration and recovery](README.md) · [Screen preview](docs/touch-interface-123.png)
 
 This edition targets the [GTNH 2.9.3 mod list](https://github.com/GTNewHorizons/DreamAssemblerXXL/blob/master/releases/manifests/2.9.3.json), including OpenComputers 1.12.72-GTNH and Blood Magic 1.9.21. Compatibility was checked against code and mocked components. A live world test is still needed.
 
