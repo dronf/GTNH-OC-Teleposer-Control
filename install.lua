@@ -30,11 +30,11 @@ local function checksum(bytes)
   return b*65536+a
 end
 -- BEGIN RELEASE
-local revision = "ca79addaa421ee87527e3e5dfe35ee34efb150b9"
+local revision = "7246249931d7c3c2010cb5844039c2aa23d40892"
 local files = {
   {"main.lua", 6452, 101546453},
   {"config.lua", 1487, 3102335053},
-  {"version.lua", 53, 4279308715},
+  {"version.lua", 53, 4280816044},
   {"LICENSE", 1072, 3673839110},
   {"bin/teleposer-update.lua", 431, 2132842224},
   {"bin/teleposer.lua", 1775, 4066529950},
@@ -45,7 +45,7 @@ local files = {
   {"lib/logger-lib.lua", 1314, 414304785},
   {"src/nbt.lua", 3367, 530451203},
   {"src/teleposer.lua", 11753, 1699574300},
-  {"src/touch-ui.lua", 4445, 2798883599},
+  {"src/touch-ui.lua", 4445, 3802043153},
 }
 -- END RELEASE
 local base="https://raw.githubusercontent.com/dronf/GTNH-OC-Teleposer-Control/"..revision.."/"

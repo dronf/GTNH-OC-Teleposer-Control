@@ -242,7 +242,7 @@ local function fillChest()
   reset()
   chest={}
   for i=1,54 do chest[i*2]=focus("Place "..i,"tag"..i) end
-  chest[2].label=string.rep("界",50)
+  chest[2].label=string.rep("ç•Œ",50)
 end
 fillChest()
 c=new()
@@ -271,34 +271,35 @@ firstFocus.area=1
 firstFocus.favorite=nil
 firstFocus.blocked=false
 view:draw(state)
-check(view.pageSize==32,"Touch page size")
-for i=1,32 do
-  local x,y=3+((i-1)%4)*24,4+math.floor((i-1)/4)*5
-  local action,index=view:hit("wall",x+21,y+3,0)
+check(view.pageSize==36,"Touch page size")
+for i=1,36 do
+  local x,y=3+((i-1)%4)*24,4+math.floor((i-1)/4)*4
+  local action,index=view:hit("wall",x+21,y+2,0)
   check(action=="teleport" and index==i,"Hit area "..i)
 end
+check(not view:hit("wall",3,7,0),"Gap between destination rows")
 check(not view:hit("other",3,4,0) and not view:hit("wall",3,4,1) and not view:hit("wall",25,4,0),"Invalid hit")
 check(not view:hit("wall",3,47,0),"First page previous")
 local initial=#screen;view:draw(state);check(#screen==initial,"Idle repaint")
 state.page=2;view:draw(state)
 local firstAction,firstIndex=view:hit("wall",3,4,0)
-local lastAction,lastIndex=view:hit("wall",27,29,0)
-check(firstAction=="teleport" and firstIndex==33 and lastAction=="teleport" and lastIndex==54,
-  "Second page must map to destinations 33 through 54")
-check(not view:hit("wall",75,47,0) and not view:hit("wall",51,29,0),"Last page blanks")
+local lastAction,lastIndex=view:hit("wall",27,20,0)
+check(firstAction=="teleport" and firstIndex==37 and lastAction=="teleport" and lastIndex==54,
+  "Second page must map to destinations 37 through 54")
+check(not view:hit("wall",75,47,0) and not view:hit("wall",51,20,0),"Last page blanks")
 view:close()
 gpu.setResolution(160,50)
-for _,count in ipairs({0,1,31,32,33,54,64,65}) do
+for _,count in ipairs({0,1,35,36,37,54,72,73}) do
   reset();chest={}
   for i=1,count do chest[i]=focus("D"..i,tostring(i)) end
   c=new()
-  local pages=math.max(1,math.ceil(count/32))
+  local pages=math.max(1,math.ceil(count/36))
   local v=require("src.touch-ui"):new(c,{},"1.2.0")
   v:init()
   v:draw({page=pages,pages=pages})
   local enabled=0
   for _,b in ipairs(v.buttons) do if b.action=="teleport" then enabled=enabled+1 end end
-  check(enabled==count-32*(pages-1),"Partial page "..count)
+  check(enabled==count-36*(pages-1),"Partial page "..count)
   v:close()
 end
 gpu.setResolution(160,50)
@@ -313,18 +314,18 @@ storageSide=2 -- The default station has its chest north and cable below.
 level=15
 launch("--check")
 check(level==15 and moves==0,"Diagnostic writes")
-events={{"thread_exit"},tap(75,47),tap(27,29),tap(27,29),tap(86,1)}
+events={{"thread_exit"},tap(75,47),tap(27,20),tap(27,20),tap(86,1)}
 launch()
 check(high==1 and history[1]==108 and chest[108].tag=="tag54","Double tap/page 2 routing")
 check(precise and w==160 and h==50 and next(listeners)==nil,"Exit cleanup")
 fillChest()
-events={tap(75,39),tap(86,1)}
+events={tap(75,36),tap(86,1)}
 launch()
-check(high==1 and history[1]==64,"Last destination on first page")
+check(high==1 and history[1]==72,"Last destination on first page")
 fillChest()
 events={tap(75,47),tap(3,4),tap(86,1)}
 launch()
-check(high==1 and history[1]==66,"First destination on second page")
+check(high==1 and history[1]==74,"First destination on second page")
 fillChest();quitting=true
 events={tap(3,5)}
 launch()
