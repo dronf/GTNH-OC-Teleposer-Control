@@ -2,6 +2,7 @@ local component = require("component")
 local unicode = require("unicode")
 local ui = {}
 ui.__index = ui
+ui.pageSize = 32
 
 local function fit(s, width)
   s = tostring(s or ""):gsub("%c", " ")
@@ -70,8 +71,8 @@ function ui:hit(address,x,y,button)
 end
 
 function ui:status(s)
-  self:paint(3,42,96,1,s.status,bg,s.failed and 0xFFAD86 or accent,true)
-  self:paint(3,43,96,1,s.detail,bg,white,true)
+  self:paint(3,44,96,1,s.status,bg,s.failed and 0xFFAD86 or accent,true)
+  self:paint(3,45,96,1,s.detail,bg,white,true)
 end
 
 function ui:draw(s)
@@ -81,8 +82,8 @@ function ui:draw(s)
   self:paint(3,2,78,1,"TELEPOSER CONTROL   /   v"..self.version,bg,white,true)
   self:paint(3,3,78,1,#list.." destinations   /   Page "..s.page.." of "..s.pages,bg,muted,true)
   self:button(86,1,13,3,"Quit","quit",0x573C4D)
-  for cell=1,24 do
-    local i=(s.page-1)*24+cell
+  for cell=1,self.pageSize do
+    local i=(s.page-1)*self.pageSize+cell
     local f=list[i]
     local label,color,action="-",active,nil
     if f then
@@ -93,7 +94,7 @@ function ui:draw(s)
       color=self.colors[f.category] or active
       if not (f.blocked or c.locked or c.stale) then action="teleport" end
     end
-    self:button(3+((cell-1)%4)*24,5+math.floor((cell-1)/4)*6,22,5,label,action,color,i)
+    self:button(3+((cell-1)%4)*24,4+math.floor((cell-1)/4)*5,22,4,label,action,color,i)
   end
   local note = "* Favorite   /   Numbers show chest slots"
   if c.locked then note="LOCKED   /   Inspect the pad, then use Recover"
@@ -104,12 +105,12 @@ function ui:draw(s)
     if c.duplicate>0 then note=note.."   /   Duplicate names" end
     if c.blocked>0 then note=note.."   /   Area locked" end
   end
-  self:paint(3,41,96,1,note,bg,muted,true)
+  self:paint(3,43,96,1,note,bg,muted,true)
   self:status(s)
-  self:button(3,46,22,3,"< Previous",s.page>1 and "previous",active)
-  self:button(27,46,22,3,"Scan storage",not c.locked and "scan",active)
-  self:button(51,46,22,3,"Recover",c.locked and "recover",0x935225)
-  self:button(75,46,22,3,"Next >",s.page<s.pages and "next",active)
+  self:button(3,47,22,3,"< Previous",s.page>1 and "previous",active)
+  self:button(27,47,22,3,"Scan storage",not c.locked and "scan",active)
+  self:button(51,47,22,3,"Recover",c.locked and "recover",0x935225)
+  self:button(75,47,22,3,"Next >",s.page<s.pages and "next",active)
   self:paint(3,50,96,1,"One tap activates   /   S Scan   /   Left and Right Page   /   R Recover   /   Q Quit",bg,muted,true)
 end
 

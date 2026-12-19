@@ -32,7 +32,8 @@ local width,height = gpu.getResolution()
 local fg,bg = gpu.getForeground(),gpu.getBackground()
 local ui,quit,keyListener,tapListener
 local s={page=1, pages=1, status="", detail="", input="", readyAt=0}
-local pageSize = config.touchInterface~=false and 24 or math.max(1,height-6)
+local touchLib = config.touchInterface~=false and require("src.touch-ui") or nil
+local pageSize = touchLib and touchLib.pageSize or math.max(1,height-6)
 
 local function draw()
   local list = c.telepositionFocuses
@@ -126,7 +127,7 @@ local function run()
   diagnostics()
   os.sleep(1.5)
   if config.touchInterface~=false then
-    ui=require("src.touch-ui"):new(c,config,version)
+    ui=touchLib:new(c,config,version)
     ui:init()
   end
   -- A quit request received by os.sleep during a pulse must never kill the transfer.
